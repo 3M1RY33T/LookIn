@@ -13,7 +13,7 @@ permissions:
   packages: write
 
 env:
-  IMAGE_NAME: ghcr.io/3m1ry33t/tensor-serve
+  IMAGE_NAME: ghcr.io/3m1ry33t/lookin
 
 jobs:
   build:

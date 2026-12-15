@@ -1,5 +1,92 @@
 # Changelog
 
+## v0.4.0
+
+### Renamed to LookIn
+
+- Tensor Serve is now **LookIn**. Install with `pip install lookin-mcp` (the
+  PyPI name `lookin` is taken); the command is `lookin`, `python -m lookin`
+  replaces `python -m tensor_serve`, and the MCP server announces itself to
+  clients as `lookin`. The repository moved to
+  https://github.com/3M1RY33T/lookin and the image to `ghcr.io/3m1ry33t/lookin`.
+- Deprecated aliases, each warning on stderr: the `tensor-serve` command, and
+  the `TENSOR_*` / `TENSOR_SERVE_*` environment variables (now `LOOKIN_HOST`,
+  `LOOKIN_PORT`, `LOOKIN_AUTO_PORT`, `LOOKIN_CONFIG_KEY`,
+  `LOOKIN_CONFIG_KEY_FILE`, `LOOKIN_VERBOSE`, `LOOKIN_INGEST_WORKERS`,
+  `LOOKIN_MCP_MAX_LOADED`).
+- The config encryption key is now `.lookin_config.key`. An existing
+  `.tensor_config.key` is still read when the new file is absent, so stored API
+  keys keep decrypting. Collections, `config.json`, the encrypted-value marker
+  and the `tensor_show_resources` request field are unchanged.
+- The Docker image no longer sets a key-file path; the key sits beside
+  `/data/config.json`, so existing volumes keep their key.
+- See "Migrating from Tensor Serve" in the README.
+
+### MCP server
+
+- `lookin mcp` serves LookIn's offline search to any Model Context Protocol
+  client (Claude Desktop, Cursor, Delroy, ...). Install the optional extra with
+  `pip install 'lookin-mcp[mcp]'`; the REST server works without it.
+- stdio by default, so the client starts the server itself. `--http` opts in to
+  streamable HTTP at `http://127.0.0.1:8765/mcp`; it has no authentication and
+  prints a privacy warning.
+- Five read-only tools: `search`, `get_article`, `list_collections`,
+  `load_collection` and `zim_fulltext_search`. Agents cannot ingest, delete,
+  download or change configuration. Up to `--max-loaded` collections (default
+  3, `LOOKIN_MCP_MAX_LOADED`) stay loaded, least recently used evicted first.
+- In stdio mode everything the process prints goes to stderr, so the
+  retrieval trace cannot corrupt the protocol stream.
+
+### ZIM full-text search
+
+- Keyword search straight from a ZIM file's own full-text index, with no
+  ingest: a freshly downloaded ZIM is searchable at once. Available as the MCP
+  tool `zim_fulltext_search` and at REST `GET /zim/fulltext-search`.
+
+### Retrieval
+
+- Per-query keyword weighting, on by default: when keyword search answers a
+  query decisively (coverage of the query's IDF in the top hit, and its lead
+  over the second), the keyword list is weighted up in fusion for that query
+  alone. Settings `adaptive_keyword_weighting` (`true`),
+  `keyword_boost_weight` (`10.0`), `keyword_strong_coverage` (`0.95`) and
+  `keyword_strong_margin` (`0.0`); `false` restores plain RRF. Passage recall
+  on the python_docs store rises from 0.943 to 0.990 (mean), with plain-English
+  recall unchanged; see `evals/after-adaptive-python-docs.json`.
+- `reranker_pool` sets how many fused candidates the reranker chooses from.
+  The default `0` (= `top_k`) keeps the old behaviour; a wider pool trades
+  signature and plain-English recall and 40-80x latency for better title
+  lookups, so measure before raising it.
+
+### Ingest
+
+- HTML cleaning and chunking run in worker processes while the parent embeds.
+  Chunk order, and so the vector and keyword indexes, match a serial run.
+  Workers default to one fewer than the CPU count (at most 8); set
+  `LOOKIN_INGEST_WORKERS` to override.
+
+### Observability
+
+- `lookin start --verbose` logs one line per retrieval stage to the
+  console, for every request the server handles. Previously
+  `api/retrieval.py` and `api/hybrid_search.py` had no per-request logging: a
+  query that returned nothing showed an empty result set, with no way to tell
+  which tier of the two-tier abstention gate rejected it, what the lexical
+  evidence and best cosine actually were, whether the query cache answered
+  instead of the index, or whether reranking reordered anything.
+
+  Each line carries the numbers that decided the result — `step=settings`,
+  `mode`, `cache`, `embed`, `web`, `semantic`, `keyword`, `fuse`, `gate`,
+  `hybrid`, `abstain` (when it abstained, with the reason), `rerank`, `result`.
+  None prints as `None` rather than being dropped, so "not configured" stays
+  distinguishable from "measured zero".
+
+  `--verbose` sets `LOOKIN_VERBOSE=1`; setting that variable directly has
+  the same effect. Trace output goes to stdout, so it reaches the desktop app's
+  log panel through the child server's pipe. `api.retrieval.retrieve()` also
+  takes a `verbose` argument, and `api.hybrid_search.search()` a `trace`, both
+  defaulting to off, so tests and the evaluation harness stay quiet.
+
 ## v0.3.1
 
 Performance, from measuring where the time actually goes. Retrieval quality is
@@ -11,7 +98,7 @@ to v0.3.0 on the same corpus.
 - **ONNX Runtime for query embedding.** Embedding was 81% of a query. ONNX
   Runtime is 3.4x faster than PyTorch for single short texts and produces the
   same vectors (cosine 1.000000), so an existing index needs no rebuild.
-  Install with `pip install 'tensor-serve[onnx]'`; without it, torch is used.
+  Install with `pip install 'lookin-mcp[onnx]'`; without it, torch is used.
 - ONNX Runtime is pinned to the CPU execution provider. Left to choose, it
   selects CoreML on macOS, which supports 294 of the graph's 418 nodes and pays
   partitioning overhead on every call — measured at 10.67ms/query, two and a

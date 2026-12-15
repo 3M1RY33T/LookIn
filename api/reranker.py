@@ -12,24 +12,28 @@ except ImportError:
     CrossEncoder = None
 
 
-# Supported reranker models by complexity level
+# Supported reranker models by complexity level. Full Hugging Face ids: the
+# bare "ms-marco-..." names only loaded because sentence-transformers (5.x)
+# falls back to the "cross-encoder/" organisation on its own; older releases,
+# and any release that drops that fallback, would fail to load them.
 RERANKER_MODELS = {
-    "lightweight": "ms-marco-MiniLM-L-6-v2",  # 22M params, ~50ms per batch
-    "balanced": "ms-marco-MiniLM-L-12-v2",  # 71M params, ~100ms per batch
-    "production": "ms-marco-MiniLM-L-12-v2",  # Use balanced for production (best tradeoff)
+    "lightweight": "cross-encoder/ms-marco-MiniLM-L-6-v2",  # 22M params
+    "balanced": "cross-encoder/ms-marco-MiniLM-L-12-v2",  # 33M params
+    "production": "cross-encoder/ms-marco-MiniLM-L-12-v2",  # same as balanced
 }
 
 
 class CrossEncoderReranker:
     """Re-rank search results using a cross-encoder model."""
 
-    def __init__(self, model_name: str = "ms-marco-MiniLM-L-6-v2"):
+    def __init__(self, model_name: str = RERANKER_MODELS["lightweight"]):
         """
         Initialize reranker with a cross-encoder model.
 
         Args:
             model_name: HuggingFace model identifier for cross-encoder.
-                       ms-marco-MiniLM-L-6-v2 is lightweight and fast.
+                       cross-encoder/ms-marco-MiniLM-L-6-v2 is lightweight
+                       and fast.
         """
         self.model_name = model_name
         self.model = None

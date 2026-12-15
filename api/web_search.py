@@ -66,7 +66,7 @@ class DuckDuckGoProvider(SearchProvider):
                 "q": query,
                 "format": "json",
                 "no_redirect": 1,
-                "t": "tensor-serve",
+                "t": "lookin",
             }
             response = requests.get(url, params=params, timeout=10)
             response.raise_for_status()

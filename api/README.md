@@ -1,6 +1,6 @@
 ## REST API (`api/main.py`)
 
-Start the server with: `python -m tensor_serve start` (recommended) or `uvicorn api.main:app --host 0.0.0.0 --port 8000`
+Start the server with: `python -m lookin start` (recommended) or `uvicorn api.main:app --host 0.0.0.0 --port 8000`
 
 Interactive docs available at `http://localhost:8000/docs`
 
@@ -43,7 +43,7 @@ Interactive docs available at `http://localhost:8000/docs`
 | `GET` | `/zim/available` | List curated category files with installed/not-installed status |
 | `GET` | `/zim/installed` | List every installed ZIM file with path and size (scans disk, auto-registers untracked files) |
 | `GET` | `/zim/source-folder` | Show the active ZIM source folder |
-| `PUT` | `/zim/source-folder` | Point Tensor Serve at an existing folder of `.zim` files |
+| `PUT` | `/zim/source-folder` | Point LookIn at an existing folder of `.zim` files |
 | `DELETE` | `/zim/source-folder` | Reset ZIM storage to the default `zim_files/` folder |
 | `POST` | `/zim/register` | Register one existing `.zim` file path in the manifest without downloading it |
 | `POST` | `/zim/source-folder/ingest` | Ingest every `.zim` file under the active source folder |
@@ -98,7 +98,7 @@ The `devdocs_all` bundle entry additionally includes `completed_files` and `tota
 | `POST` | `/v1/chat/completions` | RAG proxy for OpenAI-compatible chat; injects retrieved context when available, then forwards to the upstream AI server |
 | `*` | `/v1/{path}` | Pass-through proxy for other OpenAI-compatible endpoints such as embeddings, responses, audio, or provider-specific routes |
 
-**How the RAG proxy works**: When you send a message to `/v1/chat/completions`, Tensor Serve automatically:
+**How the RAG proxy works**: When you send a message to `/v1/chat/completions`, LookIn automatically:
 1. Reads the original request body without converting it into a local response schema
 2. Extracts the last user message
 3. Analyzes whether retrieval is needed and selects `hybrid`, `faiss`, or `bm25`
@@ -108,10 +108,10 @@ The `devdocs_all` bundle entry additionally includes `completed_files` and `tota
 7. Appends a short resource footer when local context was used, such as `Read from Stack Overflow` and `Enhanced by coding_db`
 8. Returns the upstream status code and content type to the client
 
-All other `/v1/*` routes are forwarded unchanged. If no vector database is loaded, or if query analysis decides retrieval is unnecessary, chat requests are forwarded without context injection. This keeps Tensor Serve focused on offline context while the local AI server remains responsible for its own API surface.
+All other `/v1/*` routes are forwarded unchanged. If no vector database is loaded, or if query analysis decides retrieval is unnecessary, chat requests are forwarded without context injection. This keeps LookIn focused on offline context while the local AI server remains responsible for its own API surface.
 
 To suppress the resource footer for a request, add `"tensor_show_resources": false`
-to the `/v1/chat/completions` JSON body. Tensor removes that field before
+to the `/v1/chat/completions` JSON body. LookIn removes that field before
 forwarding the request upstream.
 
 ### Settings
@@ -123,7 +123,7 @@ Core settings are readable via `GET /config` and writable via `PATCH /config`.
 |---|---|---|
 | `ai_provider` | `openai-compatible` | Label for the upstream provider or gateway |
 | `ai_endpoint` | `null` | URL of the upstream local AI server, cloud API, or LLM gateway required for `/v1/*` proxying |
-| `ai_model` | `null` | Saved model selected for Tensor-enhanced chat; `/v1/chat/completions` requests are forwarded using this model when configured |
+| `ai_model` | `null` | Saved model selected for LookIn-enhanced chat; `/v1/chat/completions` requests are forwarded using this model when configured |
 | `ai_api_key` | `null` | Optional provider API key; encrypted at rest; `GET /config` only reports whether one is configured |
 | `ai_api_key_header` | `Authorization` | Header used for the API key |
 | `ai_api_key_prefix` | `Bearer` | Optional prefix prepended to the API key; use an empty string for raw-key headers |
@@ -138,6 +138,8 @@ Advanced retrieval settings are read from `config.json`:
 | `relevance_threshold` | `0.05` | Minimum hybrid-search relevance score required for a chunk to be included |
 | `query_analysis_enabled` | `true` | Whether simple queries can skip RAG and domain queries can auto-select search mode |
 | `reranker_enabled` | `false` | Whether retrieved chunks are passed through the optional cross-encoder reranker |
+| `reranker_model` | `lightweight` | `lightweight` (`cross-encoder/ms-marco-MiniLM-L-6-v2`), `balanced` or `production` (`cross-encoder/ms-marco-MiniLM-L-12-v2`), or a full model id |
+| `reranker_pool` | `0` | Fused candidates the reranker chooses from before the result is cut to `top_k`; `0` means `top_k`. See the main README, "Reranker pool" |
 | `web_search_enabled` | `false` | Whether web search is enabled for time-sensitive queries |
 | `web_search_provider` | `duckduckgo` | Which search provider to use (`duckduckgo`, `brave`, or `google`) |
 | `web_search_api_key` | `null` | API key for web search provider (if required); encrypted at rest |
@@ -263,7 +265,7 @@ curl -X PATCH http://localhost:8000/config/search-modes \
 
 ### Search Complexity Profiles
 
-Tensor Serve supports pre-configured search profiles for different deployment scenarios. Switch profiles to optimize search algorithms, backends, and parameters all at once.
+LookIn supports pre-configured search profiles for different deployment scenarios. Switch profiles to optimize search algorithms, backends, and parameters all at once.
 
 **Get available profiles**:
 ```bash
@@ -399,9 +401,8 @@ curl -X POST http://localhost:8000/config/set-ai-endpoint \
   }'
 ```
 
-Provider secrets are encrypted before they are stored in `config.json`. Tensor
-Serve creates a local `.tensor_config.key` file by default, or deployments can
-provide `TENSOR_CONFIG_KEY` or `TENSOR_CONFIG_KEY_FILE` to manage the encryption
+Provider secrets are encrypted before they are stored in `config.json`. LookIn creates a local `.lookin_config.key` file by default, or deployments can
+provide `LOOKIN_CONFIG_KEY` or `LOOKIN_CONFIG_KEY_FILE` to manage the encryption
 key externally. Keep the encryption key separate from backups or shared copies
 of `config.json`.
 
@@ -445,7 +446,7 @@ curl -X POST http://localhost:8000/collections/local_docs/ingest
 ```
 
 Selected ZIM files are recorded as path references in `collections.json`.
-Tensor Serve does not copy, hardlink, or symlink archives into a collection
+LookIn does not copy, hardlink, or symlink archives into a collection
 folder when creating or updating a collection. To create an empty collection,
 send an empty `zim_paths` list. Each entry may be a single `.zim` file or a
 directory; directories are expanded recursively to every `.zim` file they

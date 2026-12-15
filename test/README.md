@@ -1,4 +1,4 @@
-# Tensor Serve Test Guide
+# LookIn Test Guide
 
 This directory contains the automated unit tests and a small manual smoke test
 for the OpenAI-compatible API.
@@ -31,13 +31,13 @@ large ZIM ingestion. They cover the core pieces that can be checked quickly:
 ## Manual API smoke test
 
 `test_openai_api.py` is intentionally a manual smoke script, not a pytest unit
-test. It expects a running Tensor Serve instance, a configured AI endpoint, and
+test. It expects a running LookIn instance, a configured AI endpoint, and
 a loaded vector database.
 
 Start the server:
 
 ```bash
-python -m tensor_serve start --reload
+python -m lookin start --reload
 ```
 
 Configure an AI endpoint:

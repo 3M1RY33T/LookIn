@@ -3,10 +3,9 @@ from typing import List
 from tqdm import tqdm
 
 from api.bm25_index import BM25Index
-from api.chunker import chunk_text
 from api.embedder import Embedder
-from api.utils import clean_text, iterate_articles
 from api.durability import BuildLock
+from api.ingest import iter_chunks
 from api.vectordb import VectorDB, save_collection
 
 # Chunks accumulated before each encode call. Larger batches let the encoder
@@ -38,29 +37,12 @@ def _run_multi_ingest(zim_paths: List[str], output_name="combined_db"):
     for zim_path in zim_paths:
         print(f"\nProcessing: {zim_path}")
         try:
-            for article in tqdm(iterate_articles(zim_path), desc=zim_path):
-                clean = clean_text(article["text"])
-                # Size chunks to what the embedding model can actually read.
-                chunks = chunk_text(
-                    clean,
-                    overlap=30,
-                    tokenizer=embedder.tokenizer,
-                    max_tokens=embedder.max_tokens,
-                )
-
-                if not chunks:
-                    continue
-
+            for articles, chunks, metadata in tqdm(
+                iter_chunks(zim_path, embedder), desc=zim_path
+            ):
                 batch_chunks.extend(chunks)
-                batch_metadata.extend(
-                    {
-                        "zim_title": article.get("zim_title"),
-                        "zim_path": article.get("zim_path") or zim_path,
-                        "article_title": article.get("title"),
-                    }
-                    for _ in chunks
-                )
-                total_articles += 1
+                batch_metadata.extend(metadata)
+                total_articles += articles
                 total_chunks += len(chunks)
 
                 # Process batch when threshold reached

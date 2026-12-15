@@ -42,7 +42,7 @@ META = [
 @pytest.fixture
 def isolated_config(tmp_path, monkeypatch):
     monkeypatch.setattr(cfg, "CONFIG_FILE", str(tmp_path / "cfg.json"))
-    monkeypatch.setattr(cfg, "SECRET_KEY_FILE", ".tensor_config.key")
+    monkeypatch.setattr(cfg, "SECRET_KEY_FILE", ".lookin_config.key")
     return tmp_path
 
 

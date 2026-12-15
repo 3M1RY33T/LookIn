@@ -1,16 +1,16 @@
 #!/usr/bin/env python3
 """
-Tensor Serve ZIM File Manager CLI
+LookIn ZIM File Manager CLI
 
 Usage:
-    python -m tensor_serve zim list                    # List available category files
-    python -m tensor_serve zim status                  # Show installation status
-    python -m tensor_serve zim status <category>       # Status for a category
-    python -m tensor_serve zim install <file_id>       # Install a file by ID
-    python -m tensor_serve zim uninstall <file_id>     # Uninstall a file
-    python -m tensor_serve zim install-category <category>  # Interactive category install
-    python -m tensor_serve zim install-devdocs         # Install devdocs from full catalog
-    python -m tensor_serve zim clean                   # Remove generated index files and caches
+    python -m lookin zim list                    # List available category files
+    python -m lookin zim status                  # Show installation status
+    python -m lookin zim status <category>       # Status for a category
+    python -m lookin zim install <file_id>       # Install a file by ID
+    python -m lookin zim uninstall <file_id>     # Uninstall a file
+    python -m lookin zim install-category <category>  # Interactive category install
+    python -m lookin zim install-devdocs         # Install devdocs from full catalog
+    python -m lookin zim clean                   # Remove generated index files and caches
 """
 
 import argparse
@@ -39,7 +39,7 @@ def print_available():
     available = list_available_files()
 
     print("\n" + "=" * 80)
-    print("AVAILABLE ZIM FILES FOR TENSOR SERVE".center(80))
+    print("AVAILABLE ZIM FILES FOR LOOKIN".center(80))
     print("=" * 80)
 
     for category_id, files in available.items():
@@ -83,7 +83,7 @@ def print_status(category_id=None):
 
         if not installed:
             print(
-                "\nNo files installed yet. Use 'python -m tensor_serve zim list' to see available files."
+                "\nNo files installed yet. Use 'python -m lookin zim list' to see available files."
             )
             return
 
@@ -280,7 +280,7 @@ def clean_working_files():
 
 def main():
     parser = argparse.ArgumentParser(
-        description="Tensor Serve ZIM File Manager",
+        description="LookIn ZIM File Manager",
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog=__doc__,
     )

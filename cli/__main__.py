@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Tensor Serve - CLI interface for managing ZIM files and running the server
+LookIn - CLI interface for managing ZIM files and running the server
 """
 
 import argparse
@@ -10,14 +10,14 @@ import sys
 
 
 def start_server(args):
-    """Start the Tensor Serve server."""
+    """Start the LookIn server."""
     from cli.run_server import main as run_server_main
 
     # Convert args to sys.argv format for the existing script
     original_argv = sys.argv[:]
     try:
         # Build argv for the server command parser.
-        new_argv = ["tensor-serve start"]
+        new_argv = ["lookin start"]
         if args.port:
             new_argv.extend(['--port', str(args.port)])
         if args.host:
@@ -26,6 +26,8 @@ def start_server(args):
             new_argv.append('--auto-port')
         if args.reload:
             new_argv.append('--reload')
+        if args.verbose:
+            new_argv.append('--verbose')
 
         sys.argv = new_argv
         run_server_main()
@@ -40,7 +42,7 @@ def zim_command(args):
     original_argv = sys.argv[:]
     try:
         # Build argv for the ZIM command parser.
-        new_argv = ["tensor-serve zim", args.subcommand]
+        new_argv = ["lookin zim", args.subcommand]
 
         # Add any additional arguments based on subcommand
         if hasattr(args, 'category') and args.category:
@@ -105,7 +107,7 @@ def _server_request(method, server, path, params=None, json_body=None, timeout=6
             timeout=timeout,
         )
     except requests.RequestException as exc:
-        raise SystemExit(f"Could not reach Tensor Serve at {base}: {exc}")
+        raise SystemExit(f"Could not reach LookIn at {base}: {exc}")
     try:
         payload = response.json()
     except Exception:
@@ -282,7 +284,7 @@ def eval_command(args):
     """Evaluate retrieval quality on a loaded collection, with generated golds."""
     from api.bm25_index import BM25Index
     from api.embedder import Embedder
-    from api.evaluation import render, run_eval, save_baseline
+    from api.evaluation import load_natural_questions, render, run_eval, save_baseline
     from api.vectordb import VectorDB, index_exists
 
     name = args.db_name
@@ -303,6 +305,15 @@ def eval_command(args):
         print(f"note: keyword index unavailable ({exc}); evaluating semantic search alone\n")
         bm25 = None
 
+    extra = None
+    if args.questions:
+        try:
+            extra = load_natural_questions(
+                args.questions, list(db.metadata), split=args.split
+            )
+        except (OSError, ValueError, KeyError) as exc:
+            raise SystemExit(f"Could not load questions from {args.questions}: {exc}")
+
     report = run_eval(
         db=db,
         bm25=bm25,
@@ -310,6 +321,7 @@ def eval_command(args):
         top_k=args.top_k,
         sample=args.sample,
         seed=args.seed,
+        extra_questions=extra,
     )
 
     if args.json:
@@ -880,7 +892,7 @@ def collections_command(args):
 
 def main():
     parser = argparse.ArgumentParser(
-        description="Tensor Serve - ZIM-based retrieval augmented proxy for OpenAI-compatible AI",
+        description="LookIn - ZIM-based retrieval augmented proxy for OpenAI-compatible AI",
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
 
@@ -889,7 +901,7 @@ def main():
     # Start server command
     start_parser = subparsers.add_parser(
         "start",
-        help="Start the Tensor Serve server"
+        help="Start the LookIn server"
     )
     start_parser.add_argument(
         "--port", "-p",
@@ -912,6 +924,23 @@ def main():
         action="store_true",
         help="Enable auto-reload for development"
     )
+    start_parser.add_argument(
+        "--verbose", "-v",
+        action="store_true",
+        help="Log each retrieval step to the console"
+    )
+
+    # MCP server command
+    mcp_parser = subparsers.add_parser(
+        "mcp",
+        help="Serve offline search to AI tools over the Model Context Protocol",
+    )
+    try:
+        from api.mcp_server import add_arguments as add_mcp_arguments
+    except ImportError:
+        add_mcp_arguments = None
+    if add_mcp_arguments is not None:
+        add_mcp_arguments(mcp_parser)
 
     # ZIM management command
     zim_parser = subparsers.add_parser(
@@ -963,7 +992,7 @@ def main():
     # Config command
     config_parser = subparsers.add_parser(
         "config",
-        help="View and update Tensor Serve configuration"
+        help="View and update LookIn configuration"
     )
     config_subparsers = config_parser.add_subparsers(dest="config_command", help="Configuration commands")
 
@@ -1016,7 +1045,7 @@ def main():
     )
     search_profiles_parser.add_argument(
         "--server",
-        help="Read profiles from a running Tensor Serve server instead of local files"
+        help="Read profiles from a running LookIn server instead of local files"
     )
     search_profiles_parser.add_argument(
         "--timeout", type=int, default=60, help="HTTP timeout in seconds"
@@ -1033,7 +1062,7 @@ def main():
     )
     set_profile_parser.add_argument(
         "--server",
-        help="Apply profile through a running Tensor Serve server instead of local files"
+        help="Apply profile through a running LookIn server instead of local files"
     )
     set_profile_parser.add_argument(
         "--timeout", type=int, default=60, help="HTTP timeout in seconds"
@@ -1121,7 +1150,7 @@ def main():
     )
     config_reset_parser.add_argument(
         "--server",
-        help="Reset configuration through a running Tensor Serve server instead of local files"
+        help="Reset configuration through a running LookIn server instead of local files"
     )
     config_reset_parser.add_argument(
         "--timeout", type=int, default=60, help="HTTP timeout in seconds"
@@ -1141,12 +1170,12 @@ def main():
     # Health command
     health_parser = subparsers.add_parser(
         "health",
-        help="Show health for a running Tensor Serve server"
+        help="Show health for a running LookIn server"
     )
     health_parser.add_argument(
         "--server",
         default="http://localhost:8000",
-        help="Tensor Serve server URL (default: http://localhost:8000)"
+        help="LookIn server URL (default: http://localhost:8000)"
     )
     health_parser.add_argument(
         "--timeout", type=int, default=60, help="HTTP timeout in seconds"
@@ -1166,7 +1195,7 @@ def main():
     cache_stats_parser.add_argument(
         "--server",
         default="http://localhost:8000",
-        help="Tensor Serve server URL (default: http://localhost:8000)"
+        help="LookIn server URL (default: http://localhost:8000)"
     )
     cache_stats_parser.add_argument(
         "--timeout", type=int, default=60, help="HTTP timeout in seconds"
@@ -1177,7 +1206,7 @@ def main():
     cache_clear_parser.add_argument(
         "--server",
         default="http://localhost:8000",
-        help="Tensor Serve server URL (default: http://localhost:8000)"
+        help="LookIn server URL (default: http://localhost:8000)"
     )
     cache_clear_parser.add_argument(
         "--timeout", type=int, default=60, help="HTTP timeout in seconds"
@@ -1192,7 +1221,7 @@ def main():
     clean_parser.add_argument(
         "--server",
         default="http://localhost:8000",
-        help="Tensor Serve server URL (default: http://localhost:8000)"
+        help="LookIn server URL (default: http://localhost:8000)"
     )
     clean_parser.add_argument(
         "--timeout", type=int, default=60, help="HTTP timeout in seconds"
@@ -1207,7 +1236,7 @@ def main():
     reset_parser.add_argument(
         "--server",
         default="http://localhost:8000",
-        help="Tensor Serve server URL (default: http://localhost:8000)"
+        help="LookIn server URL (default: http://localhost:8000)"
     )
     reset_parser.add_argument(
         "--timeout", type=int, default=60, help="HTTP timeout in seconds"
@@ -1270,6 +1299,16 @@ def main():
         "--dim", type=int, default=384, help="Embedding dimension (default: 384)"
     )
     eval_parser.add_argument("--json", action="store_true", help="Print the full report as JSON")
+    eval_parser.add_argument(
+        "--questions",
+        help="JSON file of plain-English questions with gold article titles "
+        "(scored as the 'natural' family)",
+    )
+    eval_parser.add_argument(
+        "--split",
+        choices=("tune", "holdout"),
+        help="Only use questions from this split of --questions (default: all)",
+    )
 
     # Vector database command
     db_parser = subparsers.add_parser(
@@ -1290,13 +1329,13 @@ def main():
     db_load_parser = db_subparsers.add_parser(
         "load",
         aliases=["use"],
-        help="Load a vector database into a running Tensor Serve server"
+        help="Load a vector database into a running LookIn server"
     )
     db_load_parser.add_argument("name", help="Vector database name")
     db_load_parser.add_argument(
         "--server",
         default="http://localhost:8000",
-        help="Tensor Serve server URL (default: http://localhost:8000)"
+        help="LookIn server URL (default: http://localhost:8000)"
     )
     db_load_parser.add_argument(
         "--timeout", type=int, default=60, help="HTTP timeout in seconds"
@@ -1309,7 +1348,7 @@ def main():
     db_status_parser.add_argument(
         "--server",
         default="http://localhost:8000",
-        help="Tensor Serve server URL (default: http://localhost:8000)"
+        help="LookIn server URL (default: http://localhost:8000)"
     )
     db_status_parser.add_argument(
         "--timeout", type=int, default=60, help="HTTP timeout in seconds"
@@ -1339,7 +1378,7 @@ def main():
     )
     collections_reset_parser.add_argument(
         "--server",
-        help="Reset collections through a running Tensor Serve server instead of local files"
+        help="Reset collections through a running LookIn server instead of local files"
     )
     collections_reset_parser.add_argument(
         "--timeout", type=int, default=60, help="HTTP timeout in seconds"
@@ -1426,6 +1465,14 @@ def main():
 
     if args.command == "start":
         start_server(args)
+    elif args.command == "mcp":
+        if add_mcp_arguments is None:
+            raise SystemExit(
+                'The MCP server needs the optional extra: pip install "lookin-mcp[mcp]"'
+            )
+        from api.mcp_server import run as run_mcp
+
+        run_mcp(args)
     elif args.command == "zim":
         if not args.subcommand:
             zim_parser.print_help()

@@ -11,6 +11,7 @@ dist/
 zim_manifest.json
 presets.json
 config.json
+.lookin_config.key
 .tensor_config.key
 .DS_Store
 collections.json

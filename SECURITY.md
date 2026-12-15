@@ -2,7 +2,7 @@
 
 ## Supported Versions
 
-Security fixes are provided for the latest released version of Tensor Serve.
+Security fixes are provided for the latest released version of LookIn.
 
 ## Reporting a Vulnerability
 
@@ -17,7 +17,7 @@ Include:
 - Impact
 - Any known workaround
 
-Tensor Serve can store provider API keys in `config.json`. Secrets are encrypted
-at rest, but deployments should provide `TENSOR_CONFIG_KEY` or
-`TENSOR_CONFIG_KEY_FILE` from an OS keychain, secret manager, or protected
-environment. Do not commit `.tensor_config.key`, `config.json`, or runtime state.
+LookIn can store provider API keys in `config.json`. Secrets are encrypted
+at rest, but deployments should provide `LOOKIN_CONFIG_KEY` or
+`LOOKIN_CONFIG_KEY_FILE` from an OS keychain, secret manager, or protected
+environment. Do not commit `.lookin_config.key`, `config.json`, or runtime state.

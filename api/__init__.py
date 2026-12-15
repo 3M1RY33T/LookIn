@@ -1,1 +1,1 @@
-"""Tensor Serve API package."""
+"""LookIn API package."""

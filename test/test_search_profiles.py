@@ -16,7 +16,7 @@ import api.main as main
 
 def _isolate_config(tmp_path, monkeypatch):
     monkeypatch.setattr(cfg, "CONFIG_FILE", str(tmp_path / "cfg.json"))
-    monkeypatch.setattr(cfg, "SECRET_KEY_FILE", ".tensor_config.key")
+    monkeypatch.setattr(cfg, "SECRET_KEY_FILE", ".lookin_config.key")
 
 
 def _profile_args(profile, **overrides):
@@ -59,8 +59,8 @@ def test_profile_definitions_include_public_options():
     assert production["reranker_model"] == "balanced"
 
     assert RERANKER_MODELS == {
-        "lightweight": "ms-marco-MiniLM-L-6-v2",
-        "balanced": "ms-marco-MiniLM-L-12-v2",
+        "lightweight": "cross-encoder/ms-marco-MiniLM-L-6-v2",
+        "balanced": "cross-encoder/ms-marco-MiniLM-L-12-v2",
     }
 
 

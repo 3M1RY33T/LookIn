@@ -11,6 +11,15 @@ makes its correct answer known before retrieval runs.
     title       an article's own title; that article's chunks are the answer
     signature   an article's rarest terms; that article's chunks are the answer
     nonsense    words that appear nowhere in the corpus; abstaining is correct
+    natural     hand-written plain-English questions loaded from a file; the gold
+                is named by article title, so it survives a re-ingest
+                (see load_natural_questions). Not generated, so it is kept
+                out of FAMILIES.
+
+`passage` also reports a looser number beside the strict one: a hit counts if
+any returned chunk contains the span. Chunks overlap, so a neighbour can hold
+the same words and the strict number scores it a miss. Strict stays the
+headline.
 
 `signature` is an upper bound — it asks each article about its own rarest
 vocabulary, so a real question phrased in shared words scores lower. A low
@@ -32,6 +41,9 @@ from typing import Dict, List, Optional, Sequence
 from api.lexical import tokenize
 
 FAMILIES = ("passage", "title", "signature", "nonsense")
+# Families loaded rather than generated. Reported after FAMILIES.
+LOADED_FAMILIES = ("natural",)
+REPORTED_FAMILIES = FAMILIES + LOADED_FAMILIES
 
 _SYLLABLES = ("zor", "quix", "vemp", "glirn", "thal", "wub", "kresh", "plom", "jyx", "drav")
 
@@ -52,10 +64,15 @@ class FamilyResult:
     top1: int = 0                  # a gold chunk ranked first
     reciprocal_ranks: List[float] = field(default_factory=list)
     empty: int = 0                 # returned nothing
+    contains_hits: int = 0         # passage only: any top-k chunk contains the span
 
     @property
     def recall(self) -> float:
         return self.hits / self.n if self.n else 0.0
+
+    @property
+    def recall_containing(self) -> float:
+        return self.contains_hits / self.n if self.n else 0.0
 
     @property
     def precision_at_1(self) -> float:
@@ -213,6 +230,63 @@ def build_questions(
     return questions
 
 
+def load_natural_questions(
+    path: str,
+    metadata: Sequence[dict],
+    *,
+    split: Optional[str] = None,
+) -> List[Question]:
+    """
+    Load hand-written plain-English questions, resolving gold by article title.
+
+    The file is JSON: ``{"questions": [{"query": ..., "titles": [...],
+    "split": "tune" | "holdout"}, ...]}``. ``titles`` (or a single ``title``)
+    names the articles that answer the question; every chunk of those articles
+    is gold. Titles survive a re-ingest where chunk indices do not.
+
+    ``split`` keeps only questions of that split; None keeps all.
+
+    Raises ValueError naming every title that matches no article, so a stale
+    question file fails loudly instead of scoring as misses.
+    """
+    with open(path) as handle:
+        payload = json.load(handle)
+    entries = payload.get("questions", payload) if isinstance(payload, dict) else payload
+
+    articles = _articles(metadata, len(metadata))
+    questions: List[Question] = []
+    unresolved: List[str] = []
+    for entry in entries:
+        if split is not None and entry.get("split") != split:
+            continue
+        titles = entry.get("titles") or [entry.get("title")]
+        gold: set = set()
+        for title in titles:
+            if title in articles:
+                gold.update(articles[title])
+            else:
+                unresolved.append(str(title))
+        questions.append(
+            Question(
+                family="natural",
+                query=entry["query"],
+                gold=gold,
+                note=" | ".join(str(t) for t in titles),
+            )
+        )
+
+    if unresolved:
+        raise ValueError(
+            f"{len(unresolved)} question title(s) match no article in this collection: "
+            + ", ".join(sorted(set(unresolved)))
+        )
+    return questions
+
+
+def _normalise_space(text: str) -> str:
+    return " ".join(text.split())
+
+
 # ---------------------------------------------------------------------- runner
 
 
@@ -225,6 +299,7 @@ def run_eval(
     sample: int = 40,
     seed: int = 0,
     questions: Optional[List[Question]] = None,
+    extra_questions: Optional[List[Question]] = None,
 ) -> dict:
     """
     Run the evaluation against the real retrieval pipeline.
@@ -241,11 +316,13 @@ def run_eval(
 
     if questions is None:
         questions = build_questions(texts, metadata, sample=sample, seed=seed)
+    if extra_questions:
+        questions = list(questions) + list(extra_questions)
     if not questions:
         raise ValueError("Could not generate any evaluation questions from this corpus.")
 
     settings = retrieval_settings()
-    results = {family: FamilyResult(family) for family in FAMILIES}
+    results = {family: FamilyResult(family) for family in REPORTED_FAMILIES}
     latencies: List[float] = []
 
     for question in questions:
@@ -260,6 +337,7 @@ def run_eval(
             settings=settings,
             allow_web=False,
             detailed=True,
+            verbose=False,
         )
         latencies.append((time.perf_counter() - started) * 1000)
 
@@ -280,6 +358,11 @@ def run_eval(
                 rank_of_hit = rank
                 break
 
+        if question.family == "passage":
+            span = _normalise_space(question.query)
+            if any(span in _normalise_space(c.text) for c in outcome.candidates):
+                bucket.contains_hits += 1
+
         if rank_of_hit:
             bucket.hits += 1
             bucket.reciprocal_ranks.append(1.0 / rank_of_hit)
@@ -294,21 +377,26 @@ def run_eval(
         "sample": sample,
         "settings": settings,
         "families": {
-            family: {
-                "n": r.n,
-                "recall_at_k": round(r.recall, 4),
-                "precision_at_1": round(r.precision_at_1, 4),
-                "mrr": round(r.mrr, 4),
-                "abstention": round(r.abstention, 4),
-            }
-            for family, r in results.items()
-            if r.n
+            family: _family_stats(r) for family, r in results.items() if r.n
         },
         "latency_ms": _latency_summary(latencies),
         "stage_latency_ms": measure_stages(
             db=db, bm25=bm25, embedder=embedder, questions=questions, top_k=top_k
         ),
     }
+
+
+def _family_stats(r: FamilyResult) -> dict:
+    stats = {
+        "n": r.n,
+        "recall_at_k": round(r.recall, 4),
+        "precision_at_1": round(r.precision_at_1, 4),
+        "mrr": round(r.mrr, 4),
+        "abstention": round(r.abstention, 4),
+    }
+    if r.family == "passage":
+        stats["recall_containing_at_k"] = round(r.recall_containing, 4)
+    return stats
 
 
 def _latency_summary(ordered_ms: List[float]) -> dict:
@@ -383,6 +471,7 @@ _FAMILY_BLURB = {
     "title": "an article's own title; its chunks are the answer",
     "signature": "an article's rarest terms; its chunks are the answer (upper bound)",
     "nonsense": "words absent from the corpus; abstaining is the answer",
+    "natural": "hand-written plain-English questions; the named article is the answer",
 }
 
 
@@ -396,7 +485,7 @@ def render(report: dict) -> str:
     lines.append("")
     lines.append(f"{'family':<11}{'n':>5}{'recall@k':>11}{'P@1':>8}{'MRR':>8}{'abstain':>10}  what it measures")
 
-    for family in FAMILIES:
+    for family in REPORTED_FAMILIES:
         stats = report["families"].get(family)
         if not stats:
             continue
@@ -411,6 +500,13 @@ def render(report: dict) -> str:
                 f"{stats['precision_at_1']:>8.1%}{stats['mrr']:>8.3f}{stats['abstention']:>9.1%}"
                 f"  {_FAMILY_BLURB[family]}"
             )
+
+    passage = report["families"].get("passage") or {}
+    if "recall_containing_at_k" in passage:
+        lines.append(
+            f"{'':<11}{'':>5}{passage['recall_containing_at_k']:>10.1%}"
+            "  passage, counting any returned chunk that contains the span"
+        )
 
     latency = report.get("latency_ms") or {}
     if latency:

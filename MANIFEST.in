@@ -11,7 +11,7 @@ include pyproject.toml
 
 recursive-include api *.py README.md
 recursive-include cli *.py README.md
-recursive-include tensor_serve *.py
+recursive-include lookin *.py
 recursive-include test *.py README.md
 
 global-exclude *.py[cod]
@@ -24,6 +24,7 @@ global-exclude config.json
 global-exclude collections.json
 global-exclude zim_manifest.json
 global-exclude presets.json
+global-exclude .lookin_config.key
 global-exclude .tensor_config.key
 
 prune .git
