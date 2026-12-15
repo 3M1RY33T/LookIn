@@ -1468,7 +1468,7 @@ def main():
     elif args.command == "mcp":
         if add_mcp_arguments is None:
             raise SystemExit(
-                'The MCP server needs the optional extra: pip install "lookin-mcp[mcp]"'
+                "The MCP server needs the MCP SDK: pip install --upgrade lookin-mcp"
             )
         from api.mcp_server import run as run_mcp
 

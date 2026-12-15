@@ -2,6 +2,8 @@
 
 > **Formerly known as Tensor Serve.** The project was renamed to LookIn in v0.4.0; see [Migrating from Tensor Serve](#migrating-from-tensor-serve).
 
+<!-- mcp-name: io.github.3M1RY33T/lookin -->
+
 `lookin` is a ZIM-based retrieval augmented proxy for any OpenAI-compatible AI. This program lets you download ZIM documentation from the **live Kiwix OPDS catalog**, builds a local semantic vector database from it, and uses that database to provide an AI model relevant context when answering questions.
 
 The purpose of this program is to provide the service for customizing your AI for your specific needs seamlessly.
@@ -410,11 +412,10 @@ Detailed information about the RAG proxy implementation can be found [here](api/
 
 ## 6. MCP server (offline search for agent tools)
 
-LookIn can serve its offline search to any Model Context Protocol client (Claude Desktop, Cursor, Delroy and others). The MCP server is an optional extra; the REST server works without it.
+LookIn can serve its offline search to any Model Context Protocol client (Claude Desktop, Cursor, Delroy and others). It is listed in the [official MCP Registry](https://registry.modelcontextprotocol.io/v0/servers?search=io.github.3M1RY33T/lookin) as `io.github.3M1RY33T/lookin`. The MCP server ships with the package (since 0.4.2), so one install gives both `lookin mcp` and the equivalent `lookin-mcp` command:
 
 ```bash
-pip install lookin-mcp          # REST server only
-pip install 'lookin-mcp[mcp]'   # REST server + `lookin mcp`
+pip install lookin-mcp
 ```
 
 **stdio (default)** - the client starts the server itself. Run it from (or point `--data-dir` at) the folder holding your collections:
@@ -425,6 +426,19 @@ pip install 'lookin-mcp[mcp]'   # REST server + `lookin mcp`
     "lookin": {
       "command": "lookin",
       "args": ["mcp", "--data-dir", "/path/to/collections"]
+    }
+  }
+}
+```
+
+Without installing anything first, [uv](https://docs.astral.sh/uv/) can fetch and run it (this is also what registry-based installers do):
+
+```json
+{
+  "mcpServers": {
+    "lookin": {
+      "command": "uvx",
+      "args": ["lookin-mcp", "--data-dir", "/path/to/collections"]
     }
   }
 }
@@ -452,7 +466,7 @@ Tensor Serve was renamed **LookIn** in 0.4.0. The PyPI package is `lookin-mcp` (
 
 ```bash
 pip uninstall tensor-serve
-pip install lookin-mcp          # or 'lookin-mcp[mcp]' for the MCP server
+pip install lookin-mcp          # includes the MCP server since 0.4.2
 ```
 
 Old names keep working for now, each with a deprecation warning on stderr:
@@ -486,8 +500,7 @@ In an MCP client config, rename the entry and command from `tensor-serve` to `lo
 **1. Install via pip:**
 
 ```bash
-pip install lookin-mcp            # REST server
-pip install 'lookin-mcp[mcp]'     # optional: adds the MCP server (see section 6)
+pip install lookin-mcp            # REST server + MCP server (see section 6)
 ```
 
 **2. Create and activate a virtual environment (optional but recommended):**
