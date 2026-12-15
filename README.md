@@ -1,4 +1,6 @@
-# <img align="left" width=50 src="assets/lookin-tile.svg" alt="LookIn logo"> LookIn
+# <img align="left" width=50 src="https://raw.githubusercontent.com/3M1RY33T/LookIn/main/assets/lookin-tile.svg" alt="LookIn logo"> LookIn
+
+> **Formerly known as Tensor Serve.** The project was renamed to LookIn in v0.4.0; see [Migrating from Tensor Serve](#migrating-from-tensor-serve).
 
 `lookin` is a ZIM-based retrieval augmented proxy for any OpenAI-compatible AI. This program lets you download ZIM documentation from the **live Kiwix OPDS catalog**, builds a local semantic vector database from it, and uses that database to provide an AI model relevant context when answering questions.
 

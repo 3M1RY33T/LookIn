@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "lookin-mcp"
-version = "0.4.0"
+version = "0.4.1"
 description = "ZIM-based retrieval augmented proxy for OpenAI-compatible AI"
 readme = "README.md"
 license = "MIT"
