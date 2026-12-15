@@ -12,6 +12,13 @@ LookIn is listed in the official MCP Registry as `io.github.3M1RY33T/lookin`.
   `mcp-name` marker the registry uses to verify the PyPI package.
 - README: a `uvx` client config, and install instructions without the extra.
 
+### Fixed
+
+- Ingest found no articles with libzim 4.x (what Python 3.11+ installs today),
+  failing with "No valid content found in ZIM file". libzim 4 renamed
+  `Archive._get_entry_by_id` to `get_entry_by_id`; both names now work, and a
+  missing lookup raises instead of silently skipping every entry.
+
 ## v0.4.1
 
 Documentation only; no code changes.

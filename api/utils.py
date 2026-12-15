@@ -17,13 +17,28 @@ def zim_title(archive) -> str | None:
     return None
 
 
+def _entry_by_id(archive):
+    """The archive's by-id entry lookup under either libzim name.
+
+    libzim 4.x made it public as ``get_entry_by_id`` and removed
+    ``_get_entry_by_id``, the only name libzim 3.x has.
+    """
+    lookup = getattr(archive, "get_entry_by_id", None) or getattr(
+        archive, "_get_entry_by_id", None
+    )
+    if lookup is None:
+        raise AttributeError("this libzim Archive has no by-id entry lookup")
+    return lookup
+
+
 def iterate_articles(zim_path, start: int = 0, stop: int | None = None, archive=None):
     """
     Iterate over the HTML articles in a ZIM file.
 
-    Uses the _get_entry_by_id / all_entry_count API which is available in
-    libzim >= 3.x.  Only text/html entries are yielded; CSS, JavaScript,
-    images, JSON and internal metadata entries are skipped.
+    Walks entries by id with ``all_entry_count`` and the by-id lookup, which
+    libzim 3.x names ``_get_entry_by_id`` and libzim 4.x ``get_entry_by_id``
+    (see ``_entry_by_id``).  Only text/html entries are yielded; CSS,
+    JavaScript, images, JSON and internal metadata entries are skipped.
 
     ``start``/``stop`` restrict the walk to a range of entry ids, so parallel
     ingest workers can each take a slice of the same archive and the slices
@@ -36,10 +51,13 @@ def iterate_articles(zim_path, start: int = 0, stop: int | None = None, archive=
     archive = archive if archive is not None else Archive(zim_path)
     title = zim_title(archive)
     stop = archive.all_entry_count if stop is None else min(stop, archive.all_entry_count)
+    # Resolved outside the per-entry try: a missing lookup must fail loudly,
+    # not skip every entry.
+    entry_by_id = _entry_by_id(archive)
 
     for i in range(start, stop):
         try:
-            entry = archive._get_entry_by_id(i)
+            entry = entry_by_id(i)
         except Exception:
             continue
 
