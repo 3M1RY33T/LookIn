@@ -1,5 +1,14 @@
 # Changelog
 
+## v0.4.1
+
+Documentation only; no code changes.
+
+- The README header shows the new LookIn logo (`assets/lookin-tile.svg`),
+  linked by absolute URL so it also renders on PyPI.
+- The README opens by noting that LookIn was formerly known as Tensor Serve,
+  with a link to the migration section.
+
 ## v0.4.0
 
 ### Renamed to LookIn
