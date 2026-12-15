@@ -29,6 +29,22 @@ def open_archive(zim_path: str):
     return archive
 
 
+def search_results(search, start: int, count: int) -> List[str]:
+    """Entry paths of a libzim ``Search``'s results.
+
+    libzim 3.x has ``getResults``, yielding path strings; 4.x has
+    ``get_results``, yielding ``SearchResult`` objects with a ``.path``.
+    """
+    get = getattr(search, "get_results", None) or search.getResults
+    return [getattr(result, "path", result) for result in get(start, count)]
+
+
+def search_estimated_matches(search) -> int:
+    """Estimated match count (libzim 4.x ``get_estimated_matches``, 3.x ``getEstimatedMatches``)."""
+    get = getattr(search, "get_estimated_matches", None) or search.getEstimatedMatches
+    return int(get())
+
+
 def _snippet(archive, path: str) -> Optional[str]:
     try:
         entry = archive.get_entry_by_path(path)
@@ -61,7 +77,7 @@ def fulltext_search(zim_path: str, query: str, limit: int = 10, snippets: bool =
     limit = max(1, min(int(limit), MAX_RESULTS))
     search = Searcher(archive).search(Query().set_query(query))
     results: List[dict] = []
-    for path in search.getResults(0, limit):
+    for path in search_results(search, 0, limit):
         try:
             title = archive.get_entry_by_path(path).title
         except Exception:
@@ -72,7 +88,7 @@ def fulltext_search(zim_path: str, query: str, limit: int = 10, snippets: bool =
         results.append(result)
     return {
         "zim_path": os.path.abspath(zim_path),
-        "estimated_matches": int(search.getEstimatedMatches()),
+        "estimated_matches": search_estimated_matches(search),
         "results": results,
     }
 

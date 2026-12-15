@@ -66,3 +66,38 @@ def test_libzim3_archive_yields_its_html_articles():
 
 def test_entry_ranges_work_with_libzim4():
     assert _paths(_Libzim4Archive(), start=1, stop=4) == ["glacier"]
+
+
+# Full-text search: libzim 4 renamed Search.getResults / getEstimatedMatches
+# to get_results / get_estimated_matches.
+
+
+class _SearchResult:
+    """libzim 4.x yields these instead of path strings."""
+
+    def __init__(self, path):
+        self.path = path
+
+
+class _Search4:
+    def get_results(self, start, count):
+        return [_SearchResult(p) for p in ["volcano", "glacier"][start:start + count]]
+
+    def get_estimated_matches(self):
+        return 2
+
+
+class _Search3:
+    def getResults(self, start, count):  # noqa: N802 - libzim 3.x name
+        return ["volcano", "glacier"][start:start + count]
+
+    def getEstimatedMatches(self):  # noqa: N802 - libzim 3.x name
+        return 2
+
+
+def test_search_results_under_both_libzim_names():
+    from api.zim_fulltext import search_estimated_matches, search_results
+
+    for search in (_Search4(), _Search3()):
+        assert list(search_results(search, 0, 1)) == ["volcano"]
+        assert search_estimated_matches(search) == 2
