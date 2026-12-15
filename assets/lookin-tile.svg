@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="LookIn">
+  <title>LookIn</title>
+  <!-- App tile: the local store inside the lens, on a dark tile. -->
+  <rect width="64" height="64" rx="14" fill="#0F1F24"/>
+  <circle cx="28" cy="28" r="16" stroke="#E8F3F1" stroke-width="4.5"/>
+  <line x1="39.5" y1="39.5" x2="51" y2="51" stroke="#E8F3F1" stroke-width="6.5"/>
+  <ellipse cx="28" cy="22.3" rx="7.2" ry="2.7" stroke="#2EC4A6" stroke-width="2.4"/>
+  <path d="M20.8 22.3v11.2c0 1.5 3.2 2.7 7.2 2.7s7.2-1.2 7.2-2.7V22.3" stroke="#2EC4A6" stroke-width="2.4"/>
+  <path d="M20.8 27.9c0 1.5 3.2 2.7 7.2 2.7s7.2-1.2 7.2-2.7" stroke="#2EC4A6" stroke-width="2.4"/>
+</svg>

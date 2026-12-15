@@ -55,6 +55,26 @@ def save_collection(path: str, db, bm25=None) -> None:
     db.save_vectors_only(path)
 
 
+def load_pair(name: str, dim: int = 384):
+    """
+    Load a collection's vector index and keyword index together.
+
+    Returns ``(db, bm25)``; ``bm25`` is None only when the collection has no
+    keyword index file at all. When the file exists but fails to load, this
+    raises rather than returning a half pair, so a caller swapping the pair into
+    shared state can keep the old pair intact.
+    """
+    from api.bm25_index import BM25Index
+
+    db = VectorDB(dim=dim)
+    db.load(name)
+    bm25 = None
+    if os.path.exists(f"{name}.bm25"):
+        bm25 = BM25Index()
+        bm25.load(name)
+    return db, bm25
+
+
 def database_files(path: str, variant: str = None) -> dict:
     """Every file belonging to one database, whether or not it exists."""
     variant = variant or _configured("semantic_backend", "faiss_flat")

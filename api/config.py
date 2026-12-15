@@ -4,8 +4,13 @@ import json
 import os
 from pathlib import Path
 
+from api.env import getenv
+
 CONFIG_FILE = "config.json"
-SECRET_KEY_FILE = ".tensor_config.key"
+SECRET_KEY_FILE = ".lookin_config.key"
+# Key file written before the LookIn rename. Still read when the new one is
+# absent, so secrets encrypted by Tensor Serve keep decrypting.
+LEGACY_SECRET_KEY_FILE = ".tensor_config.key"
 
 SECRET_CONFIG_FIELDS = {
     "ai_api_key",
@@ -13,6 +18,8 @@ SECRET_CONFIG_FIELDS = {
     "ai_extra_headers",
 }
 
+# Stored inside config.json; kept from the Tensor Serve era so existing
+# encrypted values stay recognisable.
 ENCRYPTED_MARKER = "__tensor_encrypted__"
 
 DEFAULT_CONFIG = {
@@ -29,6 +36,7 @@ DEFAULT_CONFIG = {
     "query_analysis_enabled": True,
     "reranker_enabled": False,
     "reranker_model": "lightweight",  # lightweight | balanced | production
+    "reranker_pool": 0,  # candidates the reranker chooses from; 0 = top_k
     "web_search_enabled": False,
     "web_search_provider": "duckduckgo",
     "web_search_api_key": None,
@@ -49,6 +57,14 @@ DEFAULT_CONFIG = {
     "abstention_enabled": True,
     "lexical_evidence_floor": 1.0,       # summed IDF of query terms in the corpus
     "semantic_confidence_floor": 0.45,   # cosine of the closest chunk
+    # Per-query keyword weighting in fusion. On by default at weight 10, the
+    # setting that beat baseline passage recall on re-ingested stores with no
+    # loss elsewhere; see api/hybrid_search.py and README
+    # "Per-query keyword weighting".
+    "adaptive_keyword_weighting": True,   # boost keyword ranking for decisive keyword matches
+    "keyword_boost_weight": 10.0,         # keyword list weight in RRF when boosted (plain RRF = 1.0)
+    "keyword_strong_coverage": 0.95,      # min share of query IDF found in the top keyword hit
+    "keyword_strong_margin": 0.0,         # min (score#1 - score#2) / score#1 of the keyword hits
 }
 
 
@@ -61,15 +77,19 @@ def _get_fernet():
             "Install dependencies with 'pip install -r requirements.txt'."
         ) from exc
 
-    env_secret = os.environ.get("TENSOR_CONFIG_KEY")
+    env_secret = getenv("LOOKIN_CONFIG_KEY", "TENSOR_CONFIG_KEY")
     if env_secret:
         digest = hashlib.sha256(env_secret.encode("utf-8")).digest()
         return Fernet(base64.urlsafe_b64encode(digest))
 
-    key_file = os.environ.get("TENSOR_CONFIG_KEY_FILE")
-    key_path = (
-        Path(key_file) if key_file else Path(CONFIG_FILE).with_name(SECRET_KEY_FILE)
-    )
+    key_file = getenv("LOOKIN_CONFIG_KEY_FILE", "TENSOR_CONFIG_KEY_FILE")
+    if key_file:
+        key_path = Path(key_file)
+    else:
+        key_path = Path(CONFIG_FILE).with_name(SECRET_KEY_FILE)
+        legacy_path = Path(CONFIG_FILE).with_name(LEGACY_SECRET_KEY_FILE)
+        if not key_path.exists() and legacy_path.exists():
+            key_path = legacy_path
 
     if key_path.exists():
         key = key_path.read_bytes().strip()
@@ -120,8 +140,8 @@ def _decrypt_value(value):
         return json.loads(plaintext.decode("utf-8"))
     except InvalidToken as exc:
         raise RuntimeError(
-            "Could not decrypt secret config value. Check TENSOR_CONFIG_KEY "
-            "or TENSOR_CONFIG_KEY_FILE."
+            "Could not decrypt secret config value. Check LOOKIN_CONFIG_KEY "
+            "or LOOKIN_CONFIG_KEY_FILE."
         ) from exc
 
 

@@ -2,6 +2,7 @@ import glob
 import json
 import os
 import shutil
+import threading
 from contextlib import asynccontextmanager
 from typing import Optional
 
@@ -33,7 +34,7 @@ from api.zim_collections import (
     set_active_collection,
     update_collection,
 )
-from api.vectordb import VectorDB, index_exists
+from api.vectordb import VectorDB, index_exists, load_pair
 from api.zim_downloader import (
     ZIM_FOLDER,
     bytes_to_human,
@@ -60,6 +61,15 @@ class AppState:
         self.active_collection = None
         self.chunk_index_lookup = {}
         self.chunk_index_token = None
+        # Held while the (db, bm25) pair is swapped, so readers that snapshot
+        # it under the lock never see one collection's vectors with another's
+        # keyword index.
+        self.load_lock = threading.Lock()
+
+    def indexes(self):
+        """A consistent (db, bm25) snapshot."""
+        with self.load_lock:
+            return self.db, self.bm25
 
 
 app_state = AppState()
@@ -123,7 +133,7 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(
     lifespan=lifespan,
-    title="Tensor Serve",
+    title="LookIn",
     description="Backend service for local AI with offline content",
 )
 
@@ -966,7 +976,7 @@ def get_zim_source_folder_details():
 
 @app.put("/zim/source-folder")
 def update_zim_source_folder(req: ZimSourceFolderRequest):
-    """Point Tensor Serve at a folder that already contains local ZIM files."""
+    """Point LookIn at a folder that already contains local ZIM files."""
     try:
         path = set_zim_source_folder(req.path)
         return {
@@ -1033,6 +1043,25 @@ def list_installed_zim():
         },
         "count": len(installed),
     }
+
+
+@app.get("/zim/fulltext-search")
+def zim_fulltext_search(q: str, zim_id: str, limit: int = 10):
+    """
+    Keyword search using an installed ZIM's own full-text index, without ingest.
+
+    Only installed ZIMs (by manifest id) are searchable here, so this endpoint
+    cannot be pointed at arbitrary files on disk.
+    """
+    from api.zim_fulltext import fulltext_search
+
+    info = list_installed_files().get(zim_id)
+    if not info:
+        raise HTTPException(status_code=404, detail=f"No installed ZIM '{zim_id}'")
+    try:
+        return fulltext_search(info["path"], q, limit)
+    except (ValueError, FileNotFoundError) as e:
+        raise HTTPException(status_code=400, detail=str(e))
 
 
 @app.get("/zim/status/{collection_id}")
@@ -1198,24 +1227,20 @@ def ingest_multiple(req: MultiIngestRequest):
 @app.get("/load")
 def load_db(name: str = "zim_db"):
     try:
-        app_state.db = VectorDB(dim=384)
-        app_state.db.load(name)
-        app_state.db_loaded = True
-        app_state.db_name = name
-
-        # Load BM25 index if available (enables hybrid search)
-        bm25_path = f"{name}.bm25"
-        bm25_loaded = False
-        if os.path.exists(bm25_path):
-            try:
-                from api.bm25_index import BM25Index
-
-                app_state.bm25 = BM25Index()
-                app_state.bm25.load(name)
-                bm25_loaded = True
-            except Exception as e:
-                print(f"Warning: could not load BM25 index: {e}")
-                app_state.bm25 = None
+        # Build the new pair in locals and swap it in as one step. Assigning
+        # app_state.db first and the keyword index after let a concurrent
+        # search pair the new vectors with the old collection's BM25 index,
+        # whose chunk ids index into a different corpus; and a BM25 load that
+        # failed left the server half-switched.
+        db, bm25 = load_pair(name)
+        with app_state.load_lock:
+            app_state.db = db
+            app_state.bm25 = bm25
+            app_state.db_loaded = True
+            app_state.db_name = name
+            app_state.chunk_index_lookup = {}
+            app_state.chunk_index_token = None
+        bm25_loaded = bm25 is not None
 
         return {
             "status": "loaded",
@@ -1236,11 +1261,12 @@ def _retrieval_settings() -> dict:
 
 def _retrieve(query: str, top_k: int, detailed: bool = False) -> tuple:
     """Run the shared retrieval pipeline against the server's loaded indexes."""
+    db, bm25 = app_state.indexes()
     return retrieve(
         query,
         top_k,
-        db=app_state.db,
-        bm25=app_state.bm25,
+        db=db,
+        bm25=bm25,
         embedder=app_state.embedder,
         cache=query_cache,
         detailed=detailed,
@@ -1773,7 +1799,7 @@ def install_category_zim(
     Leave ``file_ids`` empty to queue every uninstalled file in the category.
 
     This is the API equivalent of:
-    ``python -m tensor_serve zim install-category <category>``
+    ``python -m lookin zim install-category <category>``
     """
     from api.zim_downloader import CATEGORY_FILES
     from api.zim_downloader import download_file as _dl
@@ -1825,7 +1851,7 @@ def uninstall_zim(file_id: str):
     Remove an installed ZIM file from disk and from the manifest.
 
     This is the API equivalent of:
-    ``python -m tensor_serve zim uninstall <file_id>``
+    ``python -m lookin zim uninstall <file_id>``
     """
     from api.zim_downloader import uninstall_file as _uninstall
 

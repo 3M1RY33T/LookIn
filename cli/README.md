@@ -1,22 +1,22 @@
-## ZIM File Manager CLI (`tensor-serve zim`)
+## ZIM File Manager CLI (`lookin zim`)
 
 The command-line tool for managing your local knowledge base files.
 
 ```/dev/null/shell.sh#L1-7
-python -m tensor_serve zim list                       # List all available category files and their sizes
-python -m tensor_serve zim status                     # Show all installed ZIM files
-python -m tensor_serve zim status <category>          # Show install status for one category
-python -m tensor_serve zim install <file_id>          # Download a specific file by its Kiwix ID
-python -m tensor_serve zim uninstall <file_id>        # Remove a file and its manifest entry
-python -m tensor_serve zim install-category <category> # Interactive checkbox picker for a category's files
-python -m tensor_serve zim install-devdocs            # Interactive checkbox picker for all 231 DevDocs entries
+python -m lookin zim list                       # List all available category files and their sizes
+python -m lookin zim status                     # Show all installed ZIM files
+python -m lookin zim status <category>          # Show install status for one category
+python -m lookin zim install <file_id>          # Download a specific file by its Kiwix ID
+python -m lookin zim uninstall <file_id>        # Remove a file and its manifest entry
+python -m lookin zim install-category <category> # Interactive checkbox picker for a category's files
+python -m lookin zim install-devdocs            # Interactive checkbox picker for all 231 DevDocs entries
 ```
 
 - Downloads are resolved through the **live Kiwix OPDS catalog**; archive freshness depends on what Kiwix publishes
 - Prefers **text-only (`nopic`) flavours** automatically to keep sizes small
 - Downloads can be tracked via **live progress bar**
 - Tracks all installed files in `zim_manifest.json`
-- Use `PUT /zim/source-folder` to point Tensor Serve at an existing folder of ZIM files, `zim_files/` will be created in the project root if not configured.
+- Use `PUT /zim/source-folder` to point LookIn at an existing folder of ZIM files, `zim_files/` will be created in the project root if not configured.
 
 ### Curated Categories
 
@@ -29,29 +29,29 @@ Four curated categories are available for convenience. They help queue downloads
 | Literature | Project Gutenberg, Wikibooks | ~63 GB |
 | Coding | Stack Overflow, All DevDocs (231 entries) | ~80 GB + ~588 MB |
 
-## Configuration CLI (`tensor-serve config`)
+## Configuration CLI (`lookin config`)
 
 Configure the local AI endpoint, ZIM file source, search behavior, and web search settings from the terminal.
 
 ```bash
-tensor-serve config show
-tensor-serve config set-ai-endpoint --endpoint http://localhost:11434 --model gpt-4o-mini --api-key "MY_API_KEY"
+lookin config show
+lookin config set-ai-endpoint --endpoint http://localhost:11434 --model gpt-4o-mini --api-key "MY_API_KEY"
 
-tensor-serve config set-zim-source ~/data/zim
-tensor-serve config clear-zim-source
+lookin config set-zim-source ~/data/zim
+lookin config clear-zim-source
 
-tensor-serve config set-search-modes --keyword-mode auto --semantic-mode on
-tensor-serve config search-profiles
-tensor-serve config set-search-profile lightweight
-tensor-serve config set-search-profile manual --keyword-backend bm25_plus --semantic-backend faiss_ivf --query-expansion prf --enable-reranker
+lookin config set-search-modes --keyword-mode auto --semantic-mode on
+lookin config search-profiles
+lookin config set-search-profile lightweight
+lookin config set-search-profile manual --keyword-backend bm25_plus --semantic-backend faiss_ivf --query-expansion prf --enable-reranker
 
-tensor-serve config set-context-size 3
-tensor-serve config enable-web-search --provider duckduckgo
-tensor-serve config disable-web-search
+lookin config set-context-size 3
+lookin config enable-web-search --provider duckduckgo
+lookin config disable-web-search
 
-tensor-serve config reset
-tensor-serve config list-models --endpoint http://localhost:11434
-tensor-serve config detect-local-ai
+lookin config reset
+lookin config list-models --endpoint http://localhost:11434
+lookin config detect-local-ai
 ```
 
 Available configuration commands:
@@ -69,34 +69,34 @@ Available configuration commands:
 - `list-models` — Probe an endpoint and list available models
 - `detect-local-ai` — Discover local runtimes such as Ollama, LM Studio, or LocalAI
 
-API keys and extra upstream headers are encrypted at rest before they are written to `config.json`. Tensor Serve creates `.tensor_config.key` by default; use `TENSOR_CONFIG_KEY` or `TENSOR_CONFIG_KEY_FILE` when you want to manage the encryption key outside the project folder.
+API keys and extra upstream headers are encrypted at rest before they are written to `config.json`. LookIn creates `.lookin_config.key` by default; use `LOOKIN_CONFIG_KEY` or `LOOKIN_CONFIG_KEY_FILE` when you want to manage the encryption key outside the project folder.
 
 Search profile commands update local `config.json` by default. Add `--server http://localhost:8000` to call the running server's `/config/search-profiles` endpoints instead:
 
 ```bash
-tensor-serve config search-profiles --server http://localhost:8000
-tensor-serve config set-search-profile balanced --query-expansion prf --server http://localhost:8000
+lookin config search-profiles --server http://localhost:8000
+lookin config set-search-profile balanced --query-expansion prf --server http://localhost:8000
 ```
 
-## Health CLI (`tensor-serve health`)
+## Health CLI (`lookin health`)
 
-Check the status of a running Tensor Serve server from the terminal.
+Check the status of a running LookIn server from the terminal.
 
 ```bash
-tensor-serve health
-tensor-serve health --server http://localhost:8000
+lookin health
+lookin health --server http://localhost:8000
 ```
 
 This calls `GET /health` and reports whether the server is up, whether FAISS/BM25 indexes are loaded, whether an AI endpoint is configured, and which collection is active.
 
-## Cache CLI (`tensor-serve cache`)
+## Cache CLI (`lookin cache`)
 
 Inspect or clear the running server's in-memory query and embedding cache.
 
 ```bash
-tensor-serve cache stats
-tensor-serve cache clear
-tensor-serve cache stats --server http://localhost:8000
+lookin cache stats
+lookin cache clear
+lookin cache stats --server http://localhost:8000
 ```
 
 Available cache commands:
@@ -104,47 +104,47 @@ Available cache commands:
 - `stats` — Call `GET /cache/stats` and show embedding/search cache sizes, max size, and TTL
 - `clear` — Call `POST /cache/clear` and remove cached embeddings and search results from the running server
 
-Cache state lives inside the server process, so these commands require Tensor Serve to be running.
+Cache state lives inside the server process, so these commands require LookIn to be running.
 
-## Cleanup CLI (`tensor-serve clean`)
+## Cleanup CLI (`lookin clean`)
 
-Remove generated working files through the running Tensor Serve server.
+Remove generated working files through the running LookIn server.
 
 ```bash
-tensor-serve clean
-tensor-serve cleanup --server http://localhost:8000
-tensor-serve reset
-tensor-serve clean-all --keep-collection-folders
+lookin clean
+lookin cleanup --server http://localhost:8000
+lookin reset
+lookin clean-all --keep-collection-folders
 ```
 
-This calls `POST /clean`, which deletes generated vector database files (`*.index`, `*.pkl`, `*.bm25`) and `__pycache__/` from the server's working directory, then resets the server's loaded database state. It preserves `collections.json`, `config.json`, `zim_manifest.json`, and ZIM files. `tensor-serve cleanup` is accepted as an alias.
+This calls `POST /clean`, which deletes generated vector database files (`*.index`, `*.pkl`, `*.bm25`) and `__pycache__/` from the server's working directory, then resets the server's loaded database state. It preserves `collections.json`, `config.json`, `zim_manifest.json`, and ZIM files. `lookin cleanup` is accepted as an alias.
 
-Use `tensor-serve reset` when you want the full server-side cleanup bundle. It calls `POST /clean/all`, clears caches, removes generated vector databases, resets `collections.json`, removes matching legacy collection folders by default, and resets `config.json`. ZIM archives are preserved. `tensor-serve clean-all` is accepted as an alias.
+Use `lookin reset` when you want the full server-side cleanup bundle. It calls `POST /clean/all`, clears caches, removes generated vector databases, resets `collections.json`, removes matching legacy collection folders by default, and resets `config.json`. ZIM archives are preserved. `lookin clean-all` is accepted as an alias.
 
-## Ingestion CLI (`tensor-serve ingest`)
+## Ingestion CLI (`lookin ingest`)
 
 Create FAISS and BM25 vector databases from local ZIM files without making REST calls.
 
 ```bash
-tensor-serve ingest /data/zim/python.zim --output-name python_docs
-tensor-serve ingest /data/zim/python.zim /data/zim/sqlite.zim --output-name coding_docs
-tensor-serve ingest /data/zim --output-name local_docs
-tensor-serve ingest --source-folder --output-name all_zims
-tensor-serve ingest --collection local_docs --output-name local_docs_db
+lookin ingest /data/zim/python.zim --output-name python_docs
+lookin ingest /data/zim/python.zim /data/zim/sqlite.zim --output-name coding_docs
+lookin ingest /data/zim --output-name local_docs
+lookin ingest --source-folder --output-name all_zims
+lookin ingest --collection local_docs --output-name local_docs_db
 ```
 
-The CLI accepts individual `.zim` files, directories, the active ZIM source folder, or a named collection. Directories are expanded recursively to every `.zim` file they contain. `--source-folder` ingests the active ZIM source folder configured with `tensor-serve config set-zim-source`; `--collection <collection_id>` ingests every `.zim` file referenced by that collection and marks it active for startup auto-load. Always pass `--output-name` so the generated vector database has an explicit name.
+The CLI accepts individual `.zim` files, directories, the active ZIM source folder, or a named collection. Directories are expanded recursively to every `.zim` file they contain. `--source-folder` ingests the active ZIM source folder configured with `lookin config set-zim-source`; `--collection <collection_id>` ingests every `.zim` file referenced by that collection and marks it active for startup auto-load. Always pass `--output-name` so the generated vector database has an explicit name.
 
-## Vector Database CLI (`tensor-serve db`)
+## Vector Database CLI (`lookin db`)
 
-List local vector databases and switch the database loaded by a running Tensor Serve server.
+List local vector databases and switch the database loaded by a running LookIn server.
 
 ```bash
-tensor-serve db list
-tensor-serve db show local_docs
-tensor-serve db load local_docs
-tensor-serve db use local_docs --server http://localhost:8000
-tensor-serve db status
+lookin db list
+lookin db show local_docs
+lookin db load local_docs
+lookin db use local_docs --server http://localhost:8000
+lookin db status
 ```
 
 Available database commands:
@@ -154,19 +154,19 @@ Available database commands:
 - `load <name>` / `use <name>` — Call the running server's `/load?name=<db>` endpoint to switch the in-memory database
 - `status` — Call the running server's `/health` endpoint to show loaded database status
 
-Loading or switching a database changes state inside the running server process, so `db load` and `db status` require Tensor Serve to be running.
+Loading or switching a database changes state inside the running server process, so `db load` and `db status` require LookIn to be running.
 
-## Retrieval Evaluation CLI (`tensor-serve eval`)
+## Retrieval Evaluation CLI (`lookin eval`)
 
 Measure retrieval quality on a collection you have already ingested. Questions are
 generated from the corpus itself, so every gold answer is known by construction and
 nothing needs labelling by hand.
 
 ```bash
-tensor-serve eval local_docs_db
-tensor-serve eval local_docs_db --top-k 10 --sample 100
-tensor-serve eval local_docs_db --baseline evals/baseline.json
-tensor-serve eval local_docs_db --seed 7 --json
+lookin eval local_docs_db
+lookin eval local_docs_db --top-k 10 --sample 100
+lookin eval local_docs_db --baseline evals/baseline.json
+lookin eval local_docs_db --seed 7 --json
 ```
 
 Four question families, each with a different way of knowing the right answer:
@@ -197,26 +197,26 @@ retrieval rather than cache hits or the network.
 Record a baseline before changing retrieval, and compare against it afterwards:
 
 ```bash
-tensor-serve eval local_docs_db --baseline evals/baseline.json
+lookin eval local_docs_db --baseline evals/baseline.json
 ```
 
-## Collections CLI (`tensor-serve collections`)
+## Collections CLI (`lookin collections`)
 
 Create, inspect, update, delete, select, and ingest ZIM collections from the terminal.
 
 ```bash
-tensor-serve collections list
-tensor-serve collections create local_docs --name "Local Docs" --description "Project documentation"
-tensor-serve collections add-files local_docs /data/zim/python.zim /data/zim/sqlite.zim
-tensor-serve collections add-files local_docs /data/zim
-tensor-serve collections files local_docs
-tensor-serve collections update local_docs --description "Python and SQLite docs"
-tensor-serve collections ingest local_docs --output-name local_docs_db
-tensor-serve collections use local_docs
-tensor-serve collections active
-tensor-serve collections remove-files local_docs sqlite.zim
-tensor-serve collections delete local_docs
-tensor-serve collections reset
+lookin collections list
+lookin collections create local_docs --name "Local Docs" --description "Project documentation"
+lookin collections add-files local_docs /data/zim/python.zim /data/zim/sqlite.zim
+lookin collections add-files local_docs /data/zim
+lookin collections files local_docs
+lookin collections update local_docs --description "Python and SQLite docs"
+lookin collections ingest local_docs --output-name local_docs_db
+lookin collections use local_docs
+lookin collections active
+lookin collections remove-files local_docs sqlite.zim
+lookin collections delete local_docs
+lookin collections reset
 ```
 
 Available collection commands:
@@ -234,9 +234,9 @@ Available collection commands:
 - `use <collection_id>` — Select the active collection for startup auto-load
 - `reset` — Reset `collections.json` and remove matching legacy collection folders; add `--keep-folders` to reset metadata only, or `--server http://localhost:8000` to call `POST /collections/reset`
 
-`tensor-serve collection ...` is accepted as an alias for `tensor-serve collections ...`.
+`lookin collection ...` is accepted as an alias for `lookin collections ...`.
 
-If you already have `.zim` files elsewhere, point Tensor Serve at that folder before listing or installing files:
+If you already have `.zim` files elsewhere, point LookIn at that folder before listing or installing files:
 
 ```bash
 curl -X PUT http://localhost:8000/zim/source-folder \

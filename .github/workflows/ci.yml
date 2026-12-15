@@ -31,13 +31,13 @@ jobs:
           python -m pip install -e ".[dev]"
 
       - name: Compile
-        run: python -m compileall api cli tensor_serve main.py
+        run: python -m compileall api cli lookin main.py
 
       - name: Test
         run: python -m pytest
 
       - name: CLI smoke test
-        run: python -m tensor_serve --help
+        run: python -m lookin --help
 
   package:
     name: Package metadata

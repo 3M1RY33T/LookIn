@@ -1,4 +1,4 @@
-"""Run the Tensor Serve CLI."""
+"""Run the LookIn CLI."""
 
 from cli.__main__ import main
 

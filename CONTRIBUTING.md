@@ -26,9 +26,9 @@ python -m pip install -e ".[dev]"
 Run these before opening a pull request:
 
 ```bash
-python -m compileall api cli tensor_serve main.py
+python -m compileall api cli lookin main.py
 python -m pytest
-python -m tensor_serve --help
+python -m lookin --help
 ```
 
 For packaging changes:
@@ -41,8 +41,8 @@ python -m twine check dist/*
 For Docker changes:
 
 ```bash
-docker build -t tensor-serve:local .
-docker run --rm -p 8000:8000 tensor-serve:local
+docker build -t lookin:local .
+docker run --rm -p 8000:8000 lookin:local
 ```
 
 ## Pull Requests
@@ -50,4 +50,4 @@ docker run --rm -p 8000:8000 tensor-serve:local
 - Keep changes focused.
 - Include tests for behavior changes.
 - Update `README.md`, `cli/README.md`, or `api/README.md` when user-facing behavior changes.
-- Do not commit generated runtime state such as `config.json`, `collections.json`, `zim_manifest.json`, `zim_files/`, vector DB files, or `.tensor_config.key`.
+- Do not commit generated runtime state such as `config.json`, `collections.json`, `zim_manifest.json`, `zim_files/`, vector DB files, or `.lookin_config.key`.

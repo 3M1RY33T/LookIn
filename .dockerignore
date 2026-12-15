@@ -12,6 +12,7 @@ dist
 
 zim_files
 config.json
+.lookin_config.key
 .tensor_config.key
 collections.json
 zim_manifest.json

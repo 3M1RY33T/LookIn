@@ -1,0 +1,378 @@
+{
+  "overrides": {},
+  "sample": 60,
+  "seeds": [
+    0,
+    1,
+    2,
+    3,
+    4
+  ],
+  "split": "tune",
+  "stores": {
+    "/tmp/ts_bench/parallel_after": {
+      "chunks": 10148,
+      "latency_p50_ms_median": 1.12,
+      "mean": {
+        "nonsense_abstention": 1.0,
+        "passage": 0.8959,
+        "passage_containing": 0.9158,
+        "signature": 0.9733,
+        "title": 0.9467
+      },
+      "natural": {
+        "abstention": 0.0,
+        "mrr": 0.8029,
+        "n": 40,
+        "precision_at_1": 0.65,
+        "recall_at_k": 1.0
+      },
+      "natural_misses": [],
+      "per_seed": {
+        "0": {
+          "nonsense": {
+            "abstention": 1.0,
+            "mrr": 0.0,
+            "n": 15,
+            "precision_at_1": 0.0,
+            "recall_at_k": 0.0
+          },
+          "passage": {
+            "abstention": 0.0,
+            "mrr": 0.5739,
+            "n": 60,
+            "precision_at_1": 0.3833,
+            "recall_at_k": 0.8667,
+            "recall_containing_at_k": 0.8833
+          },
+          "signature": {
+            "abstention": 0.0,
+            "mrr": 0.825,
+            "n": 60,
+            "precision_at_1": 0.7333,
+            "recall_at_k": 0.9333
+          },
+          "title": {
+            "abstention": 0.0,
+            "mrr": 0.7694,
+            "n": 60,
+            "precision_at_1": 0.6,
+            "recall_at_k": 0.9833
+          }
+        },
+        "1": {
+          "nonsense": {
+            "abstention": 1.0,
+            "mrr": 0.0,
+            "n": 15,
+            "precision_at_1": 0.0,
+            "recall_at_k": 0.0
+          },
+          "passage": {
+            "abstention": 0.0,
+            "mrr": 0.6667,
+            "n": 60,
+            "precision_at_1": 0.5333,
+            "recall_at_k": 0.9,
+            "recall_containing_at_k": 0.9333
+          },
+          "signature": {
+            "abstention": 0.0,
+            "mrr": 0.9292,
+            "n": 60,
+            "precision_at_1": 0.9,
+            "recall_at_k": 0.9667
+          },
+          "title": {
+            "abstention": 0.0,
+            "mrr": 0.8311,
+            "n": 60,
+            "precision_at_1": 0.75,
+            "recall_at_k": 0.9333
+          }
+        },
+        "2": {
+          "nonsense": {
+            "abstention": 1.0,
+            "mrr": 0.0,
+            "n": 15,
+            "precision_at_1": 0.0,
+            "recall_at_k": 0.0
+          },
+          "passage": {
+            "abstention": 0.0,
+            "mrr": 0.6844,
+            "n": 60,
+            "precision_at_1": 0.55,
+            "recall_at_k": 0.9,
+            "recall_containing_at_k": 0.9333
+          },
+          "signature": {
+            "abstention": 0.0,
+            "mrr": 0.9783,
+            "n": 60,
+            "precision_at_1": 0.9667,
+            "recall_at_k": 1.0
+          },
+          "title": {
+            "abstention": 0.0,
+            "mrr": 0.7908,
+            "n": 60,
+            "precision_at_1": 0.6833,
+            "recall_at_k": 0.95
+          }
+        },
+        "3": {
+          "nonsense": {
+            "abstention": 1.0,
+            "mrr": 0.0,
+            "n": 15,
+            "precision_at_1": 0.0,
+            "recall_at_k": 0.0
+          },
+          "passage": {
+            "abstention": 0.0,
+            "mrr": 0.6875,
+            "n": 60,
+            "precision_at_1": 0.5667,
+            "recall_at_k": 0.9333,
+            "recall_containing_at_k": 0.95
+          },
+          "signature": {
+            "abstention": 0.0,
+            "mrr": 0.9044,
+            "n": 60,
+            "precision_at_1": 0.8833,
+            "recall_at_k": 0.9667
+          },
+          "title": {
+            "abstention": 0.0,
+            "mrr": 0.8736,
+            "n": 60,
+            "precision_at_1": 0.8167,
+            "recall_at_k": 0.95
+          }
+        },
+        "4": {
+          "nonsense": {
+            "abstention": 1.0,
+            "mrr": 0.0,
+            "n": 15,
+            "precision_at_1": 0.0,
+            "recall_at_k": 0.0
+          },
+          "passage": {
+            "abstention": 0.0,
+            "mrr": 0.6885,
+            "n": 58,
+            "precision_at_1": 0.5862,
+            "recall_at_k": 0.8793,
+            "recall_containing_at_k": 0.8793
+          },
+          "signature": {
+            "abstention": 0.0,
+            "mrr": 0.9542,
+            "n": 60,
+            "precision_at_1": 0.9167,
+            "recall_at_k": 1.0
+          },
+          "title": {
+            "abstention": 0.0,
+            "mrr": 0.7628,
+            "n": 60,
+            "precision_at_1": 0.6667,
+            "recall_at_k": 0.9167
+          }
+        }
+      },
+      "seed0": {
+        "passage": 0.8667,
+        "signature": 0.9333,
+        "title": 0.9833
+      }
+    },
+    "python_docs": {
+      "chunks": 10399,
+      "latency_p50_ms_median": 1.2,
+      "mean": {
+        "nonsense_abstention": 1.0,
+        "passage": 0.943,
+        "passage_containing": 0.9698,
+        "signature": 0.9731,
+        "title": 0.9533
+      },
+      "natural": {
+        "abstention": 0.0,
+        "mrr": 0.8104,
+        "n": 40,
+        "precision_at_1": 0.675,
+        "recall_at_k": 0.975
+      },
+      "natural_misses": [
+        "read environment variables and the current working directory"
+      ],
+      "per_seed": {
+        "0": {
+          "nonsense": {
+            "abstention": 1.0,
+            "mrr": 0.0,
+            "n": 15,
+            "precision_at_1": 0.0,
+            "recall_at_k": 0.0
+          },
+          "passage": {
+            "abstention": 0.0,
+            "mrr": 0.7311,
+            "n": 60,
+            "precision_at_1": 0.6167,
+            "recall_at_k": 0.95,
+            "recall_containing_at_k": 0.95
+          },
+          "signature": {
+            "abstention": 0.0,
+            "mrr": 0.8602,
+            "n": 59,
+            "precision_at_1": 0.7797,
+            "recall_at_k": 0.9492
+          },
+          "title": {
+            "abstention": 0.0,
+            "mrr": 0.7833,
+            "n": 60,
+            "precision_at_1": 0.6333,
+            "recall_at_k": 0.9833
+          }
+        },
+        "1": {
+          "nonsense": {
+            "abstention": 1.0,
+            "mrr": 0.0,
+            "n": 15,
+            "precision_at_1": 0.0,
+            "recall_at_k": 0.0
+          },
+          "passage": {
+            "abstention": 0.0,
+            "mrr": 0.7534,
+            "n": 58,
+            "precision_at_1": 0.6034,
+            "recall_at_k": 0.9828,
+            "recall_containing_at_k": 0.9828
+          },
+          "signature": {
+            "abstention": 0.0,
+            "mrr": 0.8944,
+            "n": 60,
+            "precision_at_1": 0.85,
+            "recall_at_k": 0.95
+          },
+          "title": {
+            "abstention": 0.0,
+            "mrr": 0.865,
+            "n": 60,
+            "precision_at_1": 0.8,
+            "recall_at_k": 0.9667
+          }
+        },
+        "2": {
+          "nonsense": {
+            "abstention": 1.0,
+            "mrr": 0.0,
+            "n": 15,
+            "precision_at_1": 0.0,
+            "recall_at_k": 0.0
+          },
+          "passage": {
+            "abstention": 0.0,
+            "mrr": 0.7661,
+            "n": 59,
+            "precision_at_1": 0.661,
+            "recall_at_k": 0.9153,
+            "recall_containing_at_k": 0.9661
+          },
+          "signature": {
+            "abstention": 0.0,
+            "mrr": 0.9483,
+            "n": 60,
+            "precision_at_1": 0.9167,
+            "recall_at_k": 1.0
+          },
+          "title": {
+            "abstention": 0.0,
+            "mrr": 0.8172,
+            "n": 60,
+            "precision_at_1": 0.7167,
+            "recall_at_k": 0.9667
+          }
+        },
+        "3": {
+          "nonsense": {
+            "abstention": 1.0,
+            "mrr": 0.0,
+            "n": 15,
+            "precision_at_1": 0.0,
+            "recall_at_k": 0.0
+          },
+          "passage": {
+            "abstention": 0.0,
+            "mrr": 0.6619,
+            "n": 60,
+            "precision_at_1": 0.5167,
+            "recall_at_k": 0.9167,
+            "recall_containing_at_k": 0.9833
+          },
+          "signature": {
+            "abstention": 0.0,
+            "mrr": 0.9141,
+            "n": 59,
+            "precision_at_1": 0.8814,
+            "recall_at_k": 0.9831
+          },
+          "title": {
+            "abstention": 0.0,
+            "mrr": 0.8458,
+            "n": 60,
+            "precision_at_1": 0.7667,
+            "recall_at_k": 0.95
+          }
+        },
+        "4": {
+          "nonsense": {
+            "abstention": 1.0,
+            "mrr": 0.0,
+            "n": 15,
+            "precision_at_1": 0.0,
+            "recall_at_k": 0.0
+          },
+          "passage": {
+            "abstention": 0.0,
+            "mrr": 0.7539,
+            "n": 60,
+            "precision_at_1": 0.6167,
+            "recall_at_k": 0.95,
+            "recall_containing_at_k": 0.9667
+          },
+          "signature": {
+            "abstention": 0.0,
+            "mrr": 0.9097,
+            "n": 60,
+            "precision_at_1": 0.85,
+            "recall_at_k": 0.9833
+          },
+          "title": {
+            "abstention": 0.0,
+            "mrr": 0.7581,
+            "n": 60,
+            "precision_at_1": 0.6667,
+            "recall_at_k": 0.9
+          }
+        }
+      },
+      "seed0": {
+        "passage": 0.95,
+        "signature": 0.9492,
+        "title": 0.9833
+      }
+    }
+  }
+}

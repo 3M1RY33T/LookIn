@@ -20,7 +20,7 @@ assignees: ""
 
 - OS:
 - Python version:
-- Tensor Serve version:
+- LookIn version:
 - Install method: pip / Docker / source
 - AI endpoint: Ollama / LM Studio / OpenAI-compatible / other
 

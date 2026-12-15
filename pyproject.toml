@@ -3,8 +3,8 @@ requires = ["setuptools>=77.0", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "tensor-serve"
-version = "0.3.1"
+name = "lookin-mcp"
+version = "0.4.0"
 description = "ZIM-based retrieval augmented proxy for OpenAI-compatible AI"
 readme = "README.md"
 license = "MIT"
@@ -51,6 +51,11 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+# `pip install lookin-mcp[mcp]` adds the Model Context Protocol server
+# (`lookin mcp`). The REST server works without it.
+mcp = [
+    "mcp>=2.0,<3",
+]
 onnx = [
     "onnxruntime>=1.17",
     "optimum[onnxruntime]>=1.20",
@@ -62,19 +67,21 @@ dev = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/3M1RY33T/tensor-serve"
-Repository = "https://github.com/3M1RY33T/tensor-serve"
-Issues = "https://github.com/3M1RY33T/tensor-serve/issues"
+Homepage = "https://github.com/3M1RY33T/lookin"
+Repository = "https://github.com/3M1RY33T/lookin"
+Issues = "https://github.com/3M1RY33T/lookin/issues"
 
 [project.scripts]
-tensor-serve = "tensor_serve:main"
+lookin = "lookin:main"
+# Deprecated alias: warns on stderr, then runs `lookin`.
+tensor-serve = "lookin:legacy_main"
 
 [tool.setuptools]
 py-modules = ["main"]
 
 [tool.setuptools.packages.find]
 where = ["."]
-include = ["api*", "cli*", "tensor_serve*"]
+include = ["api*", "cli*", "lookin*"]
 exclude = ["test*"]
 
 [tool.setuptools.package-data]

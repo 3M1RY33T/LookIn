@@ -25,7 +25,7 @@ from api.vectordb import VectorDB, index_exists
 def isolated_config(tmp_path, monkeypatch):
     """Point config at a scratch file so tests never touch the real one."""
     monkeypatch.setattr(cfg, "CONFIG_FILE", str(tmp_path / "cfg.json"))
-    monkeypatch.setattr(cfg, "SECRET_KEY_FILE", ".tensor_config.key")
+    monkeypatch.setattr(cfg, "SECRET_KEY_FILE", ".lookin_config.key")
     return tmp_path
 
 

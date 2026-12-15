@@ -109,3 +109,36 @@ def _fit(text, window, tokenizer, max_tokens):
         # Drop whole tokens from the tail rather than guessing at characters.
         window = window[:-max(1, length - max_tokens)]
     return ""
+
+
+class RustTokenizer:
+    """
+    The subset of a HuggingFace fast tokenizer that ``chunk_text`` calls,
+    backed directly by the Rust ``tokenizers.Tokenizer``.
+
+    Parallel ingest ships the tokenizer to worker processes. Unpickling the
+    transformers wrapper imports torch in every worker (~1s and a few hundred MB
+    each); the Rust tokenizer it wraps does not, and it is the same tokenizer,
+    so chunk boundaries are identical. It pickles as its JSON definition.
+    """
+
+    def __init__(self, definition: str):
+        from tokenizers import Tokenizer
+
+        self._definition = definition
+        self._tokenizer = Tokenizer.from_str(definition)
+        # The HF wrapper disables these per call with truncation=False; the raw
+        # tokenizer would otherwise apply the model's saved truncation.
+        self._tokenizer.no_truncation()
+        self._tokenizer.no_padding()
+
+    @classmethod
+    def from_hf(cls, hf_tokenizer) -> "RustTokenizer":
+        return cls(hf_tokenizer.backend_tokenizer.to_str())
+
+    def __reduce__(self):
+        return (RustTokenizer, (self._definition,))
+
+    def __call__(self, text, add_special_tokens=False, **_ignored):
+        encoding = self._tokenizer.encode(text, add_special_tokens=add_special_tokens)
+        return {"input_ids": encoding.ids, "offset_mapping": encoding.offsets}

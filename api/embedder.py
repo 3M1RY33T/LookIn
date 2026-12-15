@@ -125,7 +125,7 @@ class Embedder:
                 warnings.warn(
                     f"Embedding backend '{backend}' is unavailable ({type(exc).__name__}: "
                     f"{str(exc)[:120]}). Falling back to 'torch'. Install the optional "
-                    "runtime with: pip install 'tensor-serve[onnx]'",
+                    "runtime with: pip install 'lookin-mcp[onnx]'",
                     RuntimeWarning,
                     stacklevel=3,
                 )

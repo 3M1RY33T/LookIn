@@ -409,7 +409,7 @@ def test_ingest_multiple_api_expands_collection_directory(tmp_path, monkeypatch)
 def test_clean_all_endpoint_resets_db_collections_and_config(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
     monkeypatch.setattr(cfg, "CONFIG_FILE", str(tmp_path / "config.json"))
-    monkeypatch.setattr(cfg, "SECRET_KEY_FILE", ".tensor_config.key")
+    monkeypatch.setattr(cfg, "SECRET_KEY_FILE", ".lookin_config.key")
     source_dir = tmp_path / "source_zims"
     source_dir.mkdir()
     zim_file = source_dir / "docs.zim"

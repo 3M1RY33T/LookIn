@@ -1,10 +1,10 @@
-# <img align="left" width=50 src="https://drive.google.com/uc?export=view&id=1RZ81_I-3cDi9XTWj5ynLlzoVDbJmKnWm"> Tensor (Serve)
+# <img align="left" width=50 src="https://drive.google.com/uc?export=view&id=1RZ81_I-3cDi9XTWj5ynLlzoVDbJmKnWm"> LookIn
 
-`tensor-serve` is a ZIM-based retrieval augmented proxy for any OpenAI-compatible AI. This program lets you download ZIM documentation from the **live Kiwix OPDS catalog**, builds a local semantic vector database from it, and uses that database to provide an AI model relevant context when answering questions.
+`lookin` is a ZIM-based retrieval augmented proxy for any OpenAI-compatible AI. This program lets you download ZIM documentation from the **live Kiwix OPDS catalog**, builds a local semantic vector database from it, and uses that database to provide an AI model relevant context when answering questions.
 
 The purpose of this program is to provide the service for customizing your AI for your specific needs seamlessly.
 
-Combining `keyword search` and `semantic search`, Tensor helps produce more accurate responses for the data you have included in a ZIM database.
+Combining `keyword search` and `semantic search`, LookIn helps produce more accurate responses for the data you have included in a ZIM database.
 
 ```mermaid
 flowchart LR
@@ -17,7 +17,7 @@ flowchart LR
     subgraph serve["Every request"]
         direction TB
         CLIENT["Your client<br/>editor · chat UI · script"]
-        TS["tensor-serve<br/>OpenAI-compatible proxy"]
+        TS["lookin<br/>OpenAI-compatible proxy"]
         MODEL["Upstream model server<br/>Ollama · LM Studio · any OpenAI API"]
         CLIENT -->|"POST /v1/chat/completions"| TS
         TS -->|"request + retrieved context"| MODEL
@@ -27,9 +27,9 @@ flowchart LR
     COLL -.->|"retrieve"| TS
 ```
 
-Your client talks to `tensor-serve` exactly as it would talk to the model directly. Tensor
+Your client talks to `lookin` exactly as it would talk to the model directly. LookIn
 retrieves what is relevant from your own archives, injects it, and forwards the request —
-so any tool that speaks the OpenAI API gains your documentation without knowing Tensor exists.
+so any tool that speaks the OpenAI API gains your documentation without knowing LookIn exists.
 
 ---
 
@@ -82,6 +82,28 @@ Search requests and OpenAI-compatible chat requests can run **up to three retrie
 | Requires setup | Automatic | Automatic | Optional; disabled by default |
 
 Results are merged with **Reciprocal Rank Fusion** (`score = Σ 1 / (60 + rank)`). Chunks that rank well in multiple result sets float to the top. The pipeline degrades gracefully — if one index is unavailable it is skipped.
+
+#### Per-query keyword weighting (on by default)
+
+When keyword search answers a query decisively, its list can be weighted up in fusion for that query alone; every other query fuses exactly as plain RRF. "Decisive" is measured from the keyword scores: the share of the query's IDF found in the top keyword hit (coverage) and how far that hit leads the second (margin). The `fuse` line of `--verbose` shows both and whether the boost fired.
+
+| Setting | Default | Meaning |
+|---|---|---|
+| `adaptive_keyword_weighting` | `true` | Per-query boost on; `false` restores plain RRF for every query |
+| `keyword_boost_weight` | `10.0` | Keyword list weight when boosted (plain RRF = 1.0) |
+| `keyword_strong_coverage` | `0.95` | Minimum coverage for the boost |
+| `keyword_strong_margin` | `0.0` | Minimum `(score#1 - score#2) / score#1` for the boost |
+
+It brings passage recall on stores ingested with entity decoding back above the baseline (0.943 mean / 0.950 seed 0) without moving anything else. Measured with the generated families (seeds 0-4, sample 60, top_k 5) plus the plain-English questions in `evals/questions-python-docs.json`; full numbers in `evals/after-adaptive-python-docs.json`, plain fusion in `evals/before-adaptive-python-docs.json`:
+
+| Store | Passage recall, plain → boosted (mean / seed 0) | Title (mean) | Signature (mean) | Plain-English recall / MRR / P@1, tune and holdout |
+|---|---|---|---|---|
+| `python_docs` (existing) | 0.943 / 0.950 → 0.990 / 0.983 | 0.953 → 0.957 | 0.973, unchanged | unchanged |
+| re-ingested (entities decoded) | 0.896 / 0.867 → 0.966 / 0.967 | 0.947 → 0.950 | 0.973, unchanged | unchanged |
+
+Nonsense questions are still refused every time, and median search time stays about 1.2-1.3 ms. The boost fires on about 97% of lexical queries (quoted phrases, titles) but on only 3 of 40 plain-English questions, and does not reorder those.
+
+Weight 10 came from a fourth tuning round, past the original 3-round cap. At weights 2-3, a chunk keyword search ranked first but the embedding ranked fourth still lost to a chunk both lists ranked near the top (`2/61 + 1/64 < 2/62 + 1/61`); at 10 it wins. The holdout questions were run once, after the setting was frozen, so a later retune needs fresh questions. Measure your own corpus with `lookin eval --questions evals/questions-python-docs.json --split tune`.
 
 ### Index layout and performance
 
@@ -173,7 +195,7 @@ index built by one is queried correctly by the other, and switching needs no reb
 ONNX Runtime is an optional extra:
 
 ```bash
-pip install 'tensor-serve[onnx]'
+pip install 'lookin-mcp[onnx]'
 ```
 
 Without it, everything runs on PyTorch. Two deliberate choices are worth knowing about:
@@ -198,7 +220,7 @@ cd rust && maturin build --release
 pip install target/wheels/tensor_postings-*.whl
 ```
 
-It is entirely optional. The published `tensor-serve` wheel is pure Python, needs no Rust
+It is entirely optional. The published `lookin-mcp` wheel is pure Python, needs no Rust
 toolchain, and falls back to the Python builder when the extension is absent.
 
 ### Durability
@@ -260,7 +282,7 @@ cosine floor alone would reject real questions in order to reject gibberish. Hen
 first, cosine as a second chance.
 
 Turning the gate on moved abstention on nonsense from **0% to 100%** with recall@k, precision@1
-and MRR unchanged. Verify it on your own corpus with `tensor-serve eval`.
+and MRR unchanged. Verify it on your own corpus with `lookin eval`.
 
 Tune with `abstention_enabled`, `lexical_evidence_floor` and `semantic_confidence_floor`.
 Web search results bypass the gate, since they answer what the local corpus cannot.
@@ -275,11 +297,25 @@ The query analyzer automatically selects the search strategy:
 
 Query embeddings and search results are cached with an in-memory LRU cache to reduce repeated embedding and retrieval work. If enabled, the optional cross-encoder reranker performs a second-stage pass over retrieved chunks before context is sent to the model.
 
+#### Reranker pool
+
+`reranker_pool` sets how many fused candidates the reranker chooses from. The default, `0`, means `top_k`: the reranker reorders the final answer but cannot bring back a chunk fusion ranked just below the cut. A larger value (e.g. `15`) lets it promote such chunks; the result is still cut to `top_k`. The setting does nothing while `reranker_enabled` is `false`. Models are loaded by their full ids, `cross-encoder/ms-marco-MiniLM-L-6-v2` (`lightweight`) and `cross-encoder/ms-marco-MiniLM-L-12-v2` (`balanced`, `production`).
+
+The default stays `0` because a wider pool is not a free win. Measured with the default fusion settings on the 40 tune questions plus generated families (seeds 0-4, sample 60, top_k 5), re-ingested python_docs store:
+
+| Reranker | Passage (mean) | Title | Signature | Plain-English recall | p50 |
+|---|---|---|---|---|---|
+| off, or pool `0` (L-6) | 0.966 | 0.950 | 0.973 | 1.0 | 1.2 ms off, 20 ms on |
+| L-6, pool `15` | 0.913 | 0.977 | 0.963 | 0.95 | 45 ms |
+| L-12, pool `15` | 0.976 | 0.977 | 0.960 | 0.95 | 79 ms |
+
+A wider pool helps title lookups and, with L-12, passage quotes, at the cost of signature and plain-English recall and 40-80x the latency. Measure your own corpus before raising it, e.g. `evals/sweep.py ... --set reranker_enabled=true --set reranker_pool=15`.
+
 ---
 
 ## 2. Search Complexity Profiles
 
-Tensor Serve supports **configurable search complexity tiers** allowing you to optimize for your specific deployment:
+LookIn supports **configurable search complexity tiers** allowing you to optimize for your specific deployment:
 
 | Profile | Search Algorithms | Use Case | Latency | Memory |
 |---------|-------------------|----------|---------|--------|
@@ -292,20 +328,20 @@ Tensor Serve supports **configurable search complexity tiers** allowing you to o
 
 **Use a preset profile:**
 ```bash
-tensor-serve config set-search-profile lightweight
-tensor-serve config set-search-profile production
+lookin config set-search-profile lightweight
+lookin config set-search-profile production
 ```
 
 **Fine-tune with overrides:**
 ```bash
-tensor-serve config set-search-profile balanced \
+lookin config set-search-profile balanced \
   --query-expansion prf \
   --enable-reranker
 ```
 
 **Manual profile (full control):**
 ```bash
-tensor-serve config set-search-profile manual \
+lookin config set-search-profile manual \
   --keyword-backend bm25_plus \
   --semantic-backend faiss_ivf \
   --query-expansion prf \
@@ -370,6 +406,71 @@ Detailed information about the RAG proxy implementation can be found [here](api/
 
 ---
 
+## 6. MCP server (offline search for agent tools)
+
+LookIn can serve its offline search to any Model Context Protocol client (Claude Desktop, Cursor, Delroy and others). The MCP server is an optional extra; the REST server works without it.
+
+```bash
+pip install lookin-mcp          # REST server only
+pip install 'lookin-mcp[mcp]'   # REST server + `lookin mcp`
+```
+
+**stdio (default)** - the client starts the server itself. Run it from (or point `--data-dir` at) the folder holding your collections:
+
+```json
+{
+  "mcpServers": {
+    "lookin": {
+      "command": "lookin",
+      "args": ["mcp", "--data-dir", "/path/to/collections"]
+    }
+  }
+}
+```
+
+**HTTP (opt-in)** - `lookin mcp --http` serves streamable HTTP at `http://127.0.0.1:8765/mcp` (`--host`, `--port`). It has no authentication, so it prints a privacy warning; keep it on localhost unless you mean to share your collections. Without `--http` no HTTP endpoint exists.
+
+All tools are read-only:
+
+| Tool | What it does |
+|---|---|
+| `search(query, collection?, top_k?)` | Hybrid semantic + keyword search over an ingested collection; each hit carries its article title, `zim_path` and `entry_path`. |
+| `get_article(zim_path + entry_path, or collection + chunk_id)` | Full text of the article a hit came from. Collections ingested before article paths were recorded must be re-ingested first; `get_article` says so. |
+| `list_collections()` | Ingested collections (and whether they support `get_article`), plus installed ZIM files. |
+| `load_collection(name)` | Pre-load a collection. Up to `--max-loaded` (default 3) stay loaded, least recently used evicted first. |
+| `zim_fulltext_search(query, zim?, limit?)` | Keyword search using the ZIM file's own full-text index - works right after download, before or without ingesting. Also at REST `GET /zim/fulltext-search?q=...&zim_id=...`. |
+
+`--verbose` traces each retrieval step to stderr (stdout carries the protocol in stdio mode).
+
+---
+
+## Migrating from Tensor Serve
+
+Tensor Serve was renamed **LookIn** in 0.4.0. The PyPI package is `lookin-mcp` (the name `lookin` is taken), the command is `lookin`, the MCP server announces itself as `lookin`, and the repository moved to [github.com/3M1RY33T/lookin](https://github.com/3M1RY33T/lookin) (old URLs redirect).
+
+```bash
+pip uninstall tensor-serve
+pip install lookin-mcp          # or 'lookin-mcp[mcp]' for the MCP server
+```
+
+Old names keep working for now, each with a deprecation warning on stderr:
+
+| Before | Now | Old name still works? |
+|---|---|---|
+| `tensor-serve <command>` | `lookin <command>` | Yes, the `tensor-serve` command warns, then runs `lookin` |
+| `python -m tensor_serve` | `python -m lookin` | No |
+| `TENSOR_HOST`, `TENSOR_PORT`, `TENSOR_AUTO_PORT` | `LOOKIN_HOST`, `LOOKIN_PORT`, `LOOKIN_AUTO_PORT` | Yes |
+| `TENSOR_CONFIG_KEY`, `TENSOR_CONFIG_KEY_FILE` | `LOOKIN_CONFIG_KEY`, `LOOKIN_CONFIG_KEY_FILE` | Yes |
+| `TENSOR_SERVE_VERBOSE`, `TENSOR_SERVE_INGEST_WORKERS`, `TENSOR_SERVE_MCP_MAX_LOADED` | `LOOKIN_VERBOSE`, `LOOKIN_INGEST_WORKERS`, `LOOKIN_MCP_MAX_LOADED` | Yes |
+| `.tensor_config.key` | `.lookin_config.key` | Yes, read when `.lookin_config.key` is absent |
+| `ghcr.io/3m1ry33t/tensor-serve` | `ghcr.io/3m1ry33t/lookin` | Existing tags stay; new releases publish only as `lookin` |
+
+Your saved API keys keep decrypting: an existing `.tensor_config.key` is used until a `.lookin_config.key` exists, so do not delete or rename it by hand. Collections, `config.json` and the `tensor_show_resources` request field are unchanged, and nothing needs re-ingesting. Docker Compose keeps the `tensor_data` volume. If you used `docker run -v tensor_serve_data:/data`, keep passing that volume name.
+
+In an MCP client config, rename the entry and command from `tensor-serve` to `lookin` (see section 6).
+
+---
+
 ## Setup
 
 ### Prerequisites
@@ -383,7 +484,8 @@ Detailed information about the RAG proxy implementation can be found [here](api/
 **1. Install via pip:**
 
 ```bash
-pip install tensor-serve
+pip install lookin-mcp            # REST server
+pip install 'lookin-mcp[mcp]'     # optional: adds the MCP server (see section 6)
 ```
 
 **2. Create and activate a virtual environment (optional but recommended):**
@@ -391,14 +493,14 @@ pip install tensor-serve
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate  # On Windows: .venv\Scripts\activate
-pip install tensor-serve
+pip install lookin-mcp
 ```
 
 **3. Configure the upstream OpenAI-compatible AI endpoint:**
 
 ```bash
-tensor-serve config detect-local-ai
-tensor-serve config set-ai-endpoint \
+lookin config detect-local-ai
+lookin config set-ai-endpoint \
   --endpoint http://localhost:11434 \
   --model mistral
 ```
@@ -406,53 +508,65 @@ tensor-serve config set-ai-endpoint \
 Optional: inspect models exposed by the configured endpoint:
 
 ```bash
-tensor-serve config list-models
+lookin config list-models
 ```
 
 **4. Choose where ZIM files are stored:**
 
 ```bash
-tensor-serve config set-zim-source ./zim_files
+lookin config set-zim-source ./zim_files
 ```
 
 **5. Browse and download ZIM content from Kiwix:**
 
 ```bash
-tensor-serve zim list
-tensor-serve zim install wikivoyage_en_europe
+lookin zim list
+lookin zim install wikivoyage_en_europe
 ```
 
 Optional: use an interactive category downloader instead:
 
 ```bash
-tensor-serve zim install-category coding
+lookin zim install-category coding
 ```
 
 **6. Review the saved configuration and installed ZIM files:**
 
 ```bash
-tensor-serve config show
-tensor-serve zim status
+lookin config show
+lookin zim status
 ```
 
 **7. Start the server:**
 
 ```bash
-tensor-serve start
+lookin start
 ```
 
 Other start options:
 
 ```bash
-tensor-serve start --port 3000              # Custom port
-tensor-serve start --auto-port              # Auto-select available port if 8000 is in use
-tensor-serve start --reload                 # Development mode with auto-reload
+lookin start --port 3000              # Custom port
+lookin start --auto-port              # Auto-select available port if 8000 is in use
+lookin start --reload                 # Development mode with auto-reload
+lookin start --verbose                # Log each retrieval step to the console
 ```
+
+`--verbose` prints one line per retrieval stage for every request the server
+handles: the settings that shaped the run, the resolved search mode, whether the
+query cache answered, what each retriever returned, how many lists fused, what
+the abstention gate measured (`evidence`, `best_cosine`, and which tier passed),
+how long reranking took and whether it reordered anything, and the final count.
+Every line is prefixed `[retrieval]`. Without the flag the output is unchanged.
+
+Set `LOOKIN_VERBOSE=1` in the environment for the same effect, which is
+what `--verbose` does — `uvicorn --reload` re-imports the app in a child
+process, and the environment survives that where a module-level flag would not.
 
 > **Note:** If you prefer to install from source (development), clone the repository and install in editable mode:
 > ```bash
-> git clone https://github.com/3M1RY33T/tensor-serve.git
-> cd tensor-serve
+> git clone https://github.com/3M1RY33T/lookin.git
+> cd lookin
 > python3 -m venv .venv
 > source .venv/bin/activate
 > pip install -r requirements.txt
@@ -462,21 +576,21 @@ tensor-serve start --reload                 # Development mode with auto-reload
 For cloud or gateway providers, include an API key and provider-specific endpoint:
 
 ```bash
-tensor-serve config set-ai-endpoint \
+lookin config set-ai-endpoint \
   --endpoint https://api.openai.com/v1 \
   --model gpt-4o-mini \
   --api-key "$OPENAI_API_KEY"
 ```
 
-API keys are encrypted before they are written to `config.json`. Tensor Serve uses a local `.tensor_config.key` file by default, or you can provide `TENSOR_CONFIG_KEY` / `TENSOR_CONFIG_KEY_FILE` for deployments that manage secrets externally.
+API keys are encrypted before they are written to `config.json`. LookIn uses a local `.lookin_config.key` file by default, or you can provide `LOOKIN_CONFIG_KEY` / `LOOKIN_CONFIG_KEY_FILE` for deployments that manage secrets externally.
 
 ### Docker
 
 Build and run locally:
 
 ```bash
-docker build -t tensor-serve:local .
-docker run --rm -p 8000:8000 -v tensor_serve_data:/data tensor-serve:local
+docker build -t lookin:local .
+docker run --rm -p 8000:8000 -v lookin_data:/data lookin:local
 ```
 
 Or use Compose:
@@ -491,7 +605,7 @@ When connecting to a host machine AI runtime from Docker Desktop, use the host
 gateway address:
 
 ```bash
-docker compose exec tensor-serve tensor-serve config set-ai-endpoint \
+docker compose exec lookin lookin config set-ai-endpoint \
   --endpoint http://host.docker.internal:11434 \
   --model mistral
 ```
@@ -518,27 +632,27 @@ docker compose exec tensor-serve tensor-serve config set-ai-endpoint \
 ### Complete Example
 
 **Prerequisites:**
-- Tensor Serve is installed (see [Setup](#setup) above)
+- LookIn is installed (see [Setup](#setup) above)
 - An OpenAI-compatible AI endpoint is running locally or accessible via API (e.g., Ollama on `http://localhost:11434`)
 
 **Steps:**
 
 ```bash
 # 1. Start the server
-tensor-serve start
+lookin start
 
 # 2. Leave the server running. In another terminal, check health
-tensor-serve health
+lookin health
 
 # 3. Ingest all files from the configured ZIM source folder into a vector database
-tensor-serve ingest --source-folder --output-name travel
+lookin ingest --source-folder --output-name travel
 
 # 4. Load the database into memory
-tensor-serve db load travel
+lookin db load travel
 
 # 5. Optional: enable web search for time-sensitive queries with the configuration CLI
-tensor-serve config enable-web-search --provider duckduckgo
-tensor-serve config set-search-modes --keyword-mode auto --semantic-mode on
+lookin config enable-web-search --provider duckduckgo
+lookin config set-search-modes --keyword-mode auto --semantic-mode on
 
 # 6. Start chatting through the OpenAI-compatible proxy
 curl -X POST http://localhost:8000/v1/chat/completions \
@@ -551,7 +665,7 @@ curl -X POST http://localhost:8000/v1/chat/completions \
     ]
   }'
 
-# 7. Time-sensitive query (if web search is enabled, Tensor Serve can search web + ZIM)
+# 7. Time-sensitive query (if web search is enabled, LookIn can search web + ZIM)
 curl -X POST http://localhost:8000/v1/chat/completions \
   -H "Content-Type: application/json" \
   -d '{
@@ -581,7 +695,7 @@ curl -X POST http://localhost:8000/v1/chat/completions \
   scores only the chunks containing a query term, so it no longer scales with corpus size.
 - Retrieval runs off the event loop, so concurrent chat requests do not serialise.
 - Query embeddings and search results are cached per query; a repeat question skips retrieval.
-- Chat response time is dominated by the upstream model, not by Tensor.
+- Chat response time is dominated by the upstream model, not by LookIn.
 - **Collections built before v0.3.0 must be re-ingested.** The chunk sizing, the keyword
   tokeniser and all three index formats changed; loading an older index raises an error that
   names the collection rather than querying it with the wrong tokeniser.
@@ -592,6 +706,6 @@ curl -X POST http://localhost:8000/v1/chat/completions \
 
 ## Contributing
 
-Thanks for helping improve Tensor Serve.
+Thanks for helping improve LookIn.
 
 Please refer to [Contributing](./CONTRIBUTING.md) for more information.

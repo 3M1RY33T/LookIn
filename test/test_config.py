@@ -7,7 +7,7 @@ from fastapi.testclient import TestClient
 
 def test_config_load_save(tmp_path):
     cfg.CONFIG_FILE = str(tmp_path / "cfg.json")
-    cfg.SECRET_KEY_FILE = ".tensor_config.key"
+    cfg.SECRET_KEY_FILE = ".lookin_config.key"
 
     c = cfg.load_config()
     assert isinstance(c, dict)
@@ -22,7 +22,7 @@ def test_config_load_save(tmp_path):
 
 def test_secret_values_are_encrypted_at_rest(tmp_path):
     cfg.CONFIG_FILE = str(tmp_path / "cfg.json")
-    cfg.SECRET_KEY_FILE = ".tensor_config.key"
+    cfg.SECRET_KEY_FILE = ".lookin_config.key"
 
     cfg.set_config_value("ai_api_key", "sk-test-secret")
     cfg.set_config_value("web_search_api_key", "web-secret")
@@ -42,7 +42,7 @@ def test_secret_values_are_encrypted_at_rest(tmp_path):
 
 def test_plaintext_secret_values_are_migrated_on_load(tmp_path):
     cfg.CONFIG_FILE = str(tmp_path / "cfg.json")
-    cfg.SECRET_KEY_FILE = ".tensor_config.key"
+    cfg.SECRET_KEY_FILE = ".lookin_config.key"
 
     with open(cfg.CONFIG_FILE, "w") as f:
         json.dump({"ai_api_key": "legacy-secret"}, f)
@@ -58,7 +58,7 @@ def test_plaintext_secret_values_are_migrated_on_load(tmp_path):
 
 def test_config_reset_endpoint_restores_defaults(tmp_path, monkeypatch):
     monkeypatch.setattr(cfg, "CONFIG_FILE", str(tmp_path / "cfg.json"))
-    monkeypatch.setattr(cfg, "SECRET_KEY_FILE", ".tensor_config.key")
+    monkeypatch.setattr(cfg, "SECRET_KEY_FILE", ".lookin_config.key")
     cfg.set_config_value("ai_endpoint", "http://example.local")
     cfg.set_config_value("ai_api_key", "sk-test-secret")
     main.app_state.ai_client.update_config("http://example.local", "test-model")

@@ -1,0 +1,594 @@
+{
+  "description": "Hand-written plain-English questions for the python_docs collection. Gold is named by article title so it survives a re-ingest. 'tune' questions may be used while choosing settings; 'holdout' questions are run once, after tuning is frozen.",
+  "questions": [
+    {
+      "query": "how do I run several coroutines at the same time and wait for all of them",
+      "titles": [
+        "Coroutines and tasks",
+        "asyncio"
+      ],
+      "split": "tune"
+    },
+    {
+      "query": "check whether a file path exists and get its extension",
+      "titles": [
+        "pathlib",
+        "os.path"
+      ],
+      "split": "holdout"
+    },
+    {
+      "query": "parse a URL into scheme host and path components",
+      "titles": [
+        "urllib.parse"
+      ],
+      "split": "tune"
+    },
+    {
+      "query": "compress and decompress data in the gzip format",
+      "titles": [
+        "gzip"
+      ],
+      "split": "holdout"
+    },
+    {
+      "query": "open a zip archive and extract its members",
+      "titles": [
+        "zipfile"
+      ],
+      "split": "tune"
+    },
+    {
+      "query": "generate a cryptographically secure random token for a password reset link",
+      "titles": [
+        "secrets"
+      ],
+      "split": "holdout"
+    },
+    {
+      "query": "read and write comma separated spreadsheet files",
+      "titles": [
+        "csv"
+      ],
+      "split": "tune"
+    },
+    {
+      "query": "convert a Python dictionary to a JSON string",
+      "titles": [
+        "json"
+      ],
+      "split": "holdout"
+    },
+    {
+      "query": "count how many times each item appears in a list",
+      "titles": [
+        "collections"
+      ],
+      "split": "tune"
+    },
+    {
+      "query": "run a shell command and capture its output",
+      "titles": [
+        "subprocess"
+      ],
+      "split": "holdout"
+    },
+    {
+      "query": "measure how long a small snippet of code takes to execute",
+      "titles": [
+        "timeit"
+      ],
+      "split": "tune"
+    },
+    {
+      "query": "keep a priority queue where the smallest item comes out first",
+      "titles": [
+        "heapq",
+        "queue"
+      ],
+      "split": "holdout"
+    },
+    {
+      "query": "insert into a sorted list while keeping it sorted",
+      "titles": [
+        "bisect"
+      ],
+      "split": "tune"
+    },
+    {
+      "query": "cache the results of an expensive function call",
+      "titles": [
+        "functools"
+      ],
+      "split": "holdout"
+    },
+    {
+      "query": "copy a whole directory tree to another location",
+      "titles": [
+        "shutil"
+      ],
+      "split": "tune"
+    },
+    {
+      "query": "create a temporary file that is deleted automatically",
+      "titles": [
+        "tempfile"
+      ],
+      "split": "holdout"
+    },
+    {
+      "query": "match text against a pattern and pull out groups",
+      "titles": [
+        "re",
+        "Regular expression HOWTO"
+      ],
+      "split": "tune"
+    },
+    {
+      "query": "parse command line options and arguments for my script",
+      "titles": [
+        "argparse",
+        "Argparse Tutorial"
+      ],
+      "split": "holdout"
+    },
+    {
+      "query": "write log messages to a file with different severity levels",
+      "titles": [
+        "logging",
+        "Logging HOWTO",
+        "Logging Cookbook",
+        "logging.handlers"
+      ],
+      "split": "tune"
+    },
+    {
+      "query": "calculate the mean and standard deviation of some numbers",
+      "titles": [
+        "statistics"
+      ],
+      "split": "holdout"
+    },
+    {
+      "query": "do exact decimal arithmetic for money without floating point rounding errors",
+      "titles": [
+        "decimal"
+      ],
+      "split": "tune"
+    },
+    {
+      "query": "represent a fraction like one third exactly",
+      "titles": [
+        "fractions"
+      ],
+      "split": "holdout"
+    },
+    {
+      "query": "convert a datetime between time zones",
+      "titles": [
+        "zoneinfo",
+        "datetime"
+      ],
+      "split": "tune"
+    },
+    {
+      "query": "store Python objects to disk and load them back later",
+      "titles": [
+        "pickle",
+        "shelve"
+      ],
+      "split": "holdout"
+    },
+    {
+      "query": "make a simple class that mostly just holds data fields",
+      "titles": [
+        "dataclasses"
+      ],
+      "split": "tune"
+    },
+    {
+      "query": "define a set of named constant values",
+      "titles": [
+        "enum",
+        "Enum HOWTO"
+      ],
+      "split": "holdout"
+    },
+    {
+      "query": "add type hints for a function that accepts any iterable",
+      "titles": [
+        "typing"
+      ],
+      "split": "tune"
+    },
+    {
+      "query": "run functions in parallel across multiple CPU cores",
+      "titles": [
+        "multiprocessing",
+        "concurrent.futures"
+      ],
+      "split": "holdout"
+    },
+    {
+      "query": "share a lock between threads to avoid race conditions",
+      "titles": [
+        "threading",
+        "Synchronization Primitives",
+        "Synchronization primitives"
+      ],
+      "split": "tune"
+    },
+    {
+      "query": "write unit tests and check that a value equals what I expect",
+      "titles": [
+        "unittest"
+      ],
+      "split": "holdout"
+    },
+    {
+      "query": "replace a function with a fake object during a test",
+      "titles": [
+        "unittest.mock"
+      ],
+      "split": "tune"
+    },
+    {
+      "query": "step through my program line by line to find a bug",
+      "titles": [
+        "pdb"
+      ],
+      "split": "holdout"
+    },
+    {
+      "query": "find out where my program spends most of its time",
+      "titles": [
+        "The Python Profilers",
+        "Debugging and Profiling"
+      ],
+      "split": "tune"
+    },
+    {
+      "query": "track down what is allocating so much memory",
+      "titles": [
+        "tracemalloc"
+      ],
+      "split": "holdout"
+    },
+    {
+      "query": "compute the SHA-256 hash of a file",
+      "titles": [
+        "hashlib"
+      ],
+      "split": "tune"
+    },
+    {
+      "query": "verify a message with a keyed hash signature",
+      "titles": [
+        "hmac"
+      ],
+      "split": "holdout"
+    },
+    {
+      "query": "encode binary data as base64 text",
+      "titles": [
+        "base64"
+      ],
+      "split": "tune"
+    },
+    {
+      "query": "send an email through an SMTP server",
+      "titles": [
+        "smtplib",
+        "email: Examples"
+      ],
+      "split": "holdout"
+    },
+    {
+      "query": "make an HTTP request to download a web page",
+      "titles": [
+        "urllib.request",
+        "HOWTO Fetch Internet Resources Using The urllib Package"
+      ],
+      "split": "tune"
+    },
+    {
+      "query": "start a simple web server that serves files from the current directory",
+      "titles": [
+        "http.server"
+      ],
+      "split": "holdout"
+    },
+    {
+      "query": "open a network connection with sockets and send bytes",
+      "titles": [
+        "socket",
+        "Socket Programming HOWTO"
+      ],
+      "split": "tune"
+    },
+    {
+      "query": "store data in a lightweight SQL database file",
+      "titles": [
+        "sqlite3"
+      ],
+      "split": "holdout"
+    },
+    {
+      "query": "read settings from an INI style configuration file",
+      "titles": [
+        "configparser"
+      ],
+      "split": "tune"
+    },
+    {
+      "query": "parse a TOML file",
+      "titles": [
+        "tomllib"
+      ],
+      "split": "holdout"
+    },
+    {
+      "query": "parse an XML document and walk its elements",
+      "titles": [
+        "xml.etree.ElementTree",
+        "xml.dom.minidom"
+      ],
+      "split": "tune"
+    },
+    {
+      "query": "escape special characters so text is safe to put in HTML",
+      "titles": [
+        "html"
+      ],
+      "split": "holdout"
+    },
+    {
+      "query": "wrap long lines of text to a fixed width",
+      "titles": [
+        "textwrap"
+      ],
+      "split": "tune"
+    },
+    {
+      "query": "show the differences between two text files",
+      "titles": [
+        "difflib"
+      ],
+      "split": "holdout"
+    },
+    {
+      "query": "find all files whose names match a wildcard pattern",
+      "titles": [
+        "glob",
+        "fnmatch",
+        "pathlib"
+      ],
+      "split": "tune"
+    },
+    {
+      "query": "combine items from several lists into every possible pairing",
+      "titles": [
+        "itertools"
+      ],
+      "split": "holdout"
+    },
+    {
+      "query": "pretty print a deeply nested data structure",
+      "titles": [
+        "pprint"
+      ],
+      "split": "tune"
+    },
+    {
+      "query": "make a shallow or deep copy of an object",
+      "titles": [
+        "copy"
+      ],
+      "split": "holdout"
+    },
+    {
+      "query": "create an isolated environment for project dependencies",
+      "titles": [
+        "venv",
+        "12. Virtual Environments and Packages"
+      ],
+      "split": "tune"
+    },
+    {
+      "query": "install third party packages with pip",
+      "titles": [
+        "Installing Python modules",
+        "ensurepip"
+      ],
+      "split": "holdout"
+    },
+    {
+      "query": "pick a random element from a list or shuffle it",
+      "titles": [
+        "random"
+      ],
+      "split": "tune"
+    },
+    {
+      "query": "round a number up to the next integer and compute square roots",
+      "titles": [
+        "math"
+      ],
+      "split": "holdout"
+    },
+    {
+      "query": "work with complex numbers and their square roots",
+      "titles": [
+        "cmath"
+      ],
+      "split": "tune"
+    },
+    {
+      "query": "manage a resource with a with statement written as a generator",
+      "titles": [
+        "contextlib"
+      ],
+      "split": "holdout"
+    },
+    {
+      "query": "get the current date and format it as a string",
+      "titles": [
+        "datetime",
+        "time"
+      ],
+      "split": "tune"
+    },
+    {
+      "query": "pause the program for a few seconds",
+      "titles": [
+        "time"
+      ],
+      "split": "holdout"
+    },
+    {
+      "query": "read environment variables and the current working directory",
+      "titles": [
+        "os"
+      ],
+      "split": "tune"
+    },
+    {
+      "query": "exit the program with a status code and read command line arguments",
+      "titles": [
+        "sys"
+      ],
+      "split": "holdout"
+    },
+    {
+      "query": "handle Ctrl-C and other operating system signals",
+      "titles": [
+        "signal"
+      ],
+      "split": "tune"
+    },
+    {
+      "query": "inspect the source code and signature of a function at runtime",
+      "titles": [
+        "inspect"
+      ],
+      "split": "holdout"
+    },
+    {
+      "query": "disassemble a function into bytecode",
+      "titles": [
+        "dis"
+      ],
+      "split": "tune"
+    },
+    {
+      "query": "parse Python source code into a syntax tree",
+      "titles": [
+        "ast"
+      ],
+      "split": "holdout"
+    },
+    {
+      "query": "warn users that a function is deprecated",
+      "titles": [
+        "warnings"
+      ],
+      "split": "tune"
+    },
+    {
+      "query": "print the full traceback of an exception",
+      "titles": [
+        "traceback"
+      ],
+      "split": "holdout"
+    },
+    {
+      "query": "hold a reference to an object without keeping it alive",
+      "titles": [
+        "weakref"
+      ],
+      "split": "tune"
+    },
+    {
+      "query": "pack numbers into binary bytes with a fixed layout",
+      "titles": [
+        "struct"
+      ],
+      "split": "holdout"
+    },
+    {
+      "query": "call a function from a C shared library",
+      "titles": [
+        "ctypes"
+      ],
+      "split": "tune"
+    },
+    {
+      "query": "build a graphical window with buttons",
+      "titles": [
+        "tkinter",
+        "Graphical user interfaces with Tk"
+      ],
+      "split": "holdout"
+    },
+    {
+      "query": "draw shapes with a turtle that moves around the screen",
+      "titles": [
+        "turtle"
+      ],
+      "split": "tune"
+    },
+    {
+      "query": "split a command string the way a shell would",
+      "titles": [
+        "shlex"
+      ],
+      "split": "holdout"
+    },
+    {
+      "query": "generate a universally unique identifier",
+      "titles": [
+        "uuid"
+      ],
+      "split": "tune"
+    },
+    {
+      "query": "check whether an IP address belongs to a network",
+      "titles": [
+        "ipaddress",
+        "An introduction to the ipaddress module"
+      ],
+      "split": "holdout"
+    },
+    {
+      "query": "why does 0.1 plus 0.2 not equal 0.3",
+      "titles": [
+        "15. Floating-Point Arithmetic: Issues and Limitations"
+      ],
+      "split": "tune"
+    },
+    {
+      "query": "how do I handle errors with try and except",
+      "titles": [
+        "8. Errors and Exceptions",
+        "8. Compound statements"
+      ],
+      "split": "holdout"
+    },
+    {
+      "query": "sort a list of records by a particular field",
+      "titles": [
+        "Sorting Techniques",
+        "operator"
+      ],
+      "split": "tune"
+    },
+    {
+      "query": "write functions that yield values lazily one at a time",
+      "titles": [
+        "Functional Programming HOWTO",
+        "9. Classes"
+      ],
+      "split": "holdout"
+    }
+  ]
+}

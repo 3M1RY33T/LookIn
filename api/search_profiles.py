@@ -7,8 +7,8 @@ from typing import Dict, Optional
 
 # Pre-configured profiles for common use cases
 RERANKER_MODELS = {
-    "lightweight": "ms-marco-MiniLM-L-6-v2",
-    "balanced": "ms-marco-MiniLM-L-12-v2",
+    "lightweight": "cross-encoder/ms-marco-MiniLM-L-6-v2",
+    "balanced": "cross-encoder/ms-marco-MiniLM-L-12-v2",
 }
 
 

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Tensor Serve - Server startup script with configurable port and auto-selection
+LookIn - Server startup script with configurable port and auto-selection
 """
 
 import argparse
@@ -8,6 +8,9 @@ import os
 import socket
 import sys
 from contextlib import closing
+
+from api.env import getenv
+from api.retrieval_trace import VERBOSE_ENV
 
 
 def find_free_port(start_port=8000, max_attempts=100):
@@ -22,23 +25,34 @@ def find_free_port(start_port=8000, max_attempts=100):
     raise RuntimeError(f"Could not find an available port after checking {max_attempts} ports starting from {start_port}")
 
 
-def main():
-    parser = argparse.ArgumentParser(description='Start Tensor Serve server')
+def parse_args(argv=None):
+    """
+    Parse the server's flags, and apply --verbose to the environment.
+
+    Separate from main() so the flags can be checked without binding a port.
+
+    --verbose is applied as LOOKIN_VERBOSE rather than as a module global
+    here because uvicorn --reload re-imports api.main:app in a child process: a
+    global set in this process would be discarded, while the environment is
+    inherited. Leaving the variable alone when the flag is absent also keeps a
+    pre-set LOOKIN_VERBOSE=1 (or the deprecated TENSOR_SERVE_VERBOSE=1) working.
+    """
+    parser = argparse.ArgumentParser(description='Start the LookIn server')
     parser.add_argument(
         '--port', '-p',
         type=int,
-        default=int(os.environ.get('TENSOR_PORT', 8000)),
-        help='Port to run the server on (default: 8000 or TENSOR_PORT env var)'
+        default=int(getenv('LOOKIN_PORT', 'TENSOR_PORT', default='8000')),
+        help='Port to run the server on (default: 8000 or LOOKIN_PORT env var)'
     )
     parser.add_argument(
         '--host',
-        default=os.environ.get('TENSOR_HOST', '0.0.0.0'),
-        help='Host to bind to (default: 0.0.0.0 or TENSOR_HOST env var)'
+        default=getenv('LOOKIN_HOST', 'TENSOR_HOST', default='0.0.0.0'),
+        help='Host to bind to (default: 0.0.0.0 or LOOKIN_HOST env var)'
     )
     parser.add_argument(
         '--auto-port',
         action='store_true',
-        default=os.environ.get('TENSOR_AUTO_PORT', '').lower() == 'true',
+        default=getenv('LOOKIN_AUTO_PORT', 'TENSOR_AUTO_PORT', default='').lower() == 'true',
         help='Automatically find an available port if the specified port is in use'
     )
     parser.add_argument(
@@ -46,8 +60,22 @@ def main():
         action='store_true',
         help='Enable auto-reload for development'
     )
+    parser.add_argument(
+        '--verbose', '-v',
+        action='store_true',
+        help='Log each retrieval step to the console (sets LOOKIN_VERBOSE=1)'
+    )
 
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
+
+    if args.verbose:
+        os.environ[VERBOSE_ENV] = "1"
+
+    return args
+
+
+def main():
+    args = parse_args()
 
     # Determine the port to use
     port = args.port
@@ -81,7 +109,7 @@ def main():
         print("Error: uvicorn is not installed. Please run 'pip install uvicorn' first.")
         sys.exit(1)
 
-    print(f"Starting Tensor Serve on {args.host}:{port}")
+    print(f"Starting LookIn on {args.host}:{port}")
     print(f"Open http://localhost:{port} in your browser")
     print(f"API docs available at http://localhost:{port}/docs")
 

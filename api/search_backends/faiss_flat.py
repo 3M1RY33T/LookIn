@@ -115,7 +115,14 @@ class FAISSFlatBackend(SemanticSearchBackend):
         if not os.path.exists(index_path):
             raise FileNotFoundError(f"FAISS Flat index not found: {index_path}")
 
-        self.index = faiss.read_index(index_path)
+        # Memory-map the vectors rather than copying them onto the heap: pages
+        # are faulted in as searches touch them and shared with any other
+        # process reading the same file. Fall back to a plain read on a FAISS
+        # build without mmap support.
+        try:
+            self.index = faiss.read_index(index_path, faiss.IO_FLAG_MMAP)
+        except (AttributeError, RuntimeError):
+            self.index = faiss.read_index(index_path)
         self._store = load_shared(path)
 
     @property
