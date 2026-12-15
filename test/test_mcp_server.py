@@ -308,6 +308,32 @@ def test_stdio_client_sees_the_server_named_lookin(in_workspace):
     assert info.name == "lookin"
 
 
+def test_lookin_mcp_entry_point_starts_the_mcp_server(in_workspace):
+    """`lookin-mcp` (what `uvx lookin-mcp` runs, per server.json) is `lookin mcp`."""
+    params = StdioServerParameters(
+        command=sys.executable,
+        args=["-c", "import lookin; lookin.mcp_main()"],
+        cwd=str(in_workspace["root"]),
+        env={**os.environ, "PYTHONPATH": str(ROOT), "TQDM_DISABLE": "1"},
+    )
+
+    async def go():
+        async with Client(params) as client:
+            tools = await client.list_tools()
+            return client.server_info, tools
+
+    info, tools = anyio.run(go)
+    assert info is not None
+    assert info.name == "lookin"
+    assert len(tools.tools) == 5
+
+
+def test_lookin_mcp_entry_point_is_declared():
+    """The registry entry depends on the `lookin-mcp` script existing."""
+    text = (ROOT / "pyproject.toml").read_text(encoding="utf-8")
+    assert 'lookin-mcp = "lookin:mcp_main"' in text
+
+
 def test_trace_goes_to_stderr_in_mcp_mode(in_workspace, capsys):
     """Unit check of the redirect the subprocess test relies on."""
     from api import retrieval_trace

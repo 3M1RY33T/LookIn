@@ -3,6 +3,7 @@ LookIn's offline search, served over the Model Context Protocol.
 
     lookin mcp                        # stdio, for Claude Desktop, Cursor, ...
     lookin mcp --http                 # streamable HTTP at /mcp (opt-in)
+    lookin-mcp                        # same as `lookin mcp` (what `uvx lookin-mcp` runs)
 
 Every tool is read-only: agents can search, read articles and list what is
 installed, but cannot ingest, delete, download or change configuration.
@@ -11,7 +12,7 @@ Over stdio, stdout *is* the JSON-RPC channel, so anything this process prints
 must go to stderr. The retrieval trace is redirected at startup, and the SDK's
 stdio transport diverts fd 1 to stderr while it runs.
 
-Requires the optional extra: ``pip install "lookin-mcp[mcp]"``.
+The MCP SDK is a core dependency of ``lookin-mcp`` since 0.4.2.
 """
 
 import os
@@ -24,9 +25,9 @@ try:
     from mcp.server.mcpserver import MCPServer
     from mcp.server.mcpserver.exceptions import ToolError
     from mcp.types import ToolAnnotations
-except ImportError as exc:  # pragma: no cover - exercised only without the extra
+except ImportError as exc:  # pragma: no cover - exercised only without the MCP SDK
     raise ImportError(
-        "The MCP server needs the 'mcp' extra: pip install \"lookin-mcp[mcp]\""
+        "The MCP server needs the MCP SDK: pip install --upgrade lookin-mcp"
     ) from exc
 
 from api import retrieval_trace
@@ -361,10 +362,10 @@ WARNING: serving LookIn's MCP tools over HTTP at {url}
 """
 
 
-def main(argv=None) -> None:
+def main(argv=None, prog: str = "lookin mcp") -> None:
     import argparse
 
-    parser = argparse.ArgumentParser(prog="lookin mcp")
+    parser = argparse.ArgumentParser(prog=prog)
     add_arguments(parser)
     run(parser.parse_args(argv))
 

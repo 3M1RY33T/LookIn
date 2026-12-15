@@ -1,5 +1,28 @@
 # Changelog
 
+## v0.4.2
+
+LookIn is listed in the official MCP Registry as `io.github.3M1RY33T/lookin`.
+
+- The MCP SDK (`mcp>=2.0,<3`) is now a core dependency: `pip install lookin-mcp`
+  includes the MCP server. The `[mcp]` extra still installs, but adds nothing.
+- New `lookin-mcp` command, the same as `lookin mcp`. Registry-based installers
+  run `uvx lookin-mcp`, which needs an executable named after the package.
+- `server.json` describes the registry entry; the README carries the
+  `mcp-name` marker the registry uses to verify the PyPI package.
+- README: a `uvx` client config, and install instructions without the extra.
+
+### Fixed
+
+- Ingest found no articles with libzim 4.x (what Python 3.11+ installs today),
+  failing with "No valid content found in ZIM file". libzim 4 renamed
+  `Archive._get_entry_by_id` to `get_entry_by_id`; both names now work, and a
+  missing lookup raises instead of silently skipping every entry.
+- ZIM full-text search (`zim_fulltext_search`, `GET /zim/fulltext-search`)
+  failed with libzim 4.x, which renamed `getResults`/`getEstimatedMatches` to
+  `get_results`/`get_estimated_matches` and returns result objects instead of
+  paths. Both versions now work.
+
 ## v0.4.1
 
 Documentation only; no code changes.

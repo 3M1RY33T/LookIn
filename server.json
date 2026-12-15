@@ -1,0 +1,24 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.3M1RY33T/lookin",
+  "title": "LookIn",
+  "description": "Offline hybrid search over Kiwix ZIM archives (Wikipedia, dev docs) with read-only tools.",
+  "repository": {
+    "url": "https://github.com/3M1RY33T/LookIn",
+    "source": "github"
+  },
+  "websiteUrl": "https://github.com/3M1RY33T/LookIn#6-mcp-server-offline-search-for-agent-tools",
+  "version": "0.4.2",
+  "packages": [
+    {
+      "registryType": "pypi",
+      "registryBaseUrl": "https://pypi.org",
+      "identifier": "lookin-mcp",
+      "version": "0.4.2",
+      "runtimeHint": "uvx",
+      "transport": {
+        "type": "stdio"
+      }
+    }
+  ]
+}

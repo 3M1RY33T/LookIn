@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "lookin-mcp"
-version = "0.4.1"
+version = "0.4.2"
 description = "ZIM-based retrieval augmented proxy for OpenAI-compatible AI"
 readme = "README.md"
 license = "MIT"
@@ -48,14 +48,13 @@ dependencies = [
     "python-multipart>=0.0.7",
     "questionary>=2.0.0",
     "cryptography>=42.0.0",
+    "mcp>=2.0,<3",
 ]
 
 [project.optional-dependencies]
-# `pip install lookin-mcp[mcp]` adds the Model Context Protocol server
-# (`lookin mcp`). The REST server works without it.
-mcp = [
-    "mcp>=2.0,<3",
-]
+# The MCP SDK is a core dependency since 0.4.2. This empty extra keeps
+# `pip install 'lookin-mcp[mcp]'` from older docs working.
+mcp = []
 onnx = [
     "onnxruntime>=1.17",
     "optimum[onnxruntime]>=1.20",
@@ -73,6 +72,8 @@ Issues = "https://github.com/3M1RY33T/lookin/issues"
 
 [project.scripts]
 lookin = "lookin:main"
+# Same as `lookin mcp`; what `uvx lookin-mcp` runs (see server.json).
+lookin-mcp = "lookin:mcp_main"
 # Deprecated alias: warns on stderr, then runs `lookin`.
 tensor-serve = "lookin:legacy_main"
 
